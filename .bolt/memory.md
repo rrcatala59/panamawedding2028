@@ -2,9 +2,10 @@
 
 ## Product intent & audience
 
-- Destination wedding site for panamawedding2028.com (Allison & Ryan, Early 2028, Providence, RI → Panama City, Panama).
-- Audiences: anonymous wedding guests (household RSVP, schedule, travel info, registry, photo gallery) and authenticated admin(s) via `/#admin`.
-- Guest-facing is anonymous; admin access is the only authenticated surface.
+- **Private, invitation-only** destination wedding site for panamawedding2028.com (Allison & Ryan, Early 2028, Providence, RI → Panama City, Panama).
+- **Zero public bypass:** Unauthenticated visitors on ANY URL or hash (`/#panama`, `/#rsvp`, `/#discover/*`, `/#blog`, `/#admin`) see ONLY the warm `PrivateGate` Welcome / Sign-In / Invite Registration screen.
+- Registration flow: invited guest enters **Invitation Code** + **Last Name or Email** → verified via `wedding_verify_invite` → enters full name, email, optional phone/address, and creates a password via `wedding-register-guest` Edge Function → future sign-ins use email + password.
+- Includes a private **Guest Blog & Q&A** (`wedding_blog_posts` + `wedding_blog_comments`) where registered guests share stories, photos (uploaded to Cloudflare R2), anecdotes, tips, advice, and questions.
 
 ## Decisions, constraints & rationale
 
@@ -15,13 +16,13 @@
   - `wedding_events`
   - `wedding_photos`
   - `wedding_households`
-  - `wedding_guests`
+  - `wedding_guests` (includes `auth_user_id` linking registered accounts)
   - `wedding_rsvps`
   - `wedding_registry_items`
   - `wedding_site_banner`
+  - `wedding_blog_posts`
+  - `wedding_blog_comments`
 - **NEVER** create unprefixed tables (`households`, `guests`, `events`, `rsvps`, `registry_items`, `site_banner`).
 - **RLS & Security:**
-  - `wedding_households`, `wedding_guests`, and `wedding_rsvps` never allow public `SELECT` or `UPDATE` of guest PII.
-  - Public household RSVP lookup and per-event saving run through scoped `SECURITY DEFINER` RPCs (`wedding_find_households` and `wedding_save_household_rsvps`) that never return guest emails, phones, addresses, or admin notes.
-  - Admin authorization uses `public.wedding_is_admin()` (`app_metadata` claim or `public.wedding_admins` allowlist).
+  - All wedding content tables require `public.wedding_is_registered_member()` (authenticated wedding admin OR linked `wedding_guests.auth_user_id = auth.uid()`). Unauthenticated visitors and unrelated `expatlifepanama` users cannot read wedding data.
   - Keep `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` strictly in Supabase Edge Function secrets (never `VITE_*`).

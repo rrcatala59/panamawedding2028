@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.wedding-send-announcement]
 verify_jwt = false
+
+[functions.wedding-register-guest]
+verify_jwt = false

@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Language } from './data/wedding';
+import { useCallback, useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Language, WEDDING_CONFIG } from './data/wedding';
 import { getDestinationBySlug } from './data/panamaDestinations';
+import {
+  fetchMyWeddingProfile,
+  signOutWedding,
+  WeddingMemberProfile,
+} from './lib/authApi';
+import { supabase } from './lib/supabase';
+import { PrivateGate } from './components/PrivateGate';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -9,6 +17,7 @@ import { ScheduleSection } from './components/ScheduleSection';
 import { TravelSection } from './components/TravelSection';
 import { RegistrySection } from './components/RegistrySection';
 import { GallerySection } from './components/GallerySection';
+import { GuestBlogSection } from './components/GuestBlogSection';
 import { UpdatesSection } from './components/UpdatesSection';
 import { PanamaGuideSection } from './components/PanamaGuideSection';
 import { DestinationDetailPage } from './components/DestinationDetailPage';
@@ -38,6 +47,65 @@ export function App() {
   const [lang, setLang] = useState<Language>('en');
   const [hash, setHash] = useState<string>(() => window.location.hash);
 
+  // Strict privacy gate state: no wedding content renders until verified
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
+  const [member, setMember] = useState<WeddingMemberProfile | null>(null);
+  const [accessDeniedMessage, setAccessDeniedMessage] = useState<string | null>(
+    null
+  );
+
+  const refreshMembership = useCallback(async () => {
+    if (!supabase) {
+      setMember(null);
+      setAuthChecking(false);
+      return;
+    }
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      setMember(null);
+      setAuthChecking(false);
+      return;
+    }
+
+    const profile = await fetchMyWeddingProfile();
+    if (!profile) {
+      // Signed-in Supabase user is not registered on Allison & Ryan's wedding list
+      await signOutWedding();
+      setMember(null);
+      setAccessDeniedMessage(
+        'This account is not linked to an invited wedding guest. Please register using your invitation code or sign in with your wedding account.'
+      );
+      setAuthChecking(false);
+      return;
+    }
+
+    setAccessDeniedMessage(null);
+    setMember(profile);
+    setAuthChecking(false);
+  }, []);
+
+  useEffect(() => {
+    refreshMembership();
+
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setMember(null);
+        setAuthChecking(false);
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        refreshMembership();
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [refreshMembership]);
+
   useEffect(() => {
     const syncHash = () => setHash(window.location.hash);
     window.addEventListener('hashchange', syncHash);
@@ -48,11 +116,20 @@ export function App() {
     setLang((prev) => (prev === 'en' ? 'es' : 'en'));
   };
 
+  const handleSignOut = async () => {
+    await signOutWedding();
+    setMember(null);
+    window.history.replaceState(null, '', window.location.pathname);
+    setHash('');
+    window.scrollTo({ top: 0 });
+  };
+
   const openAdmin = () => {
+    if (!member?.is_admin) return;
     try {
       window.sessionStorage.removeItem(ADMIN_EXIT_KEY);
     } catch {
-      // private mode — deep link still works for this session
+      // ignore
     }
     window.location.hash = 'admin';
     setHash('#admin');
@@ -84,10 +161,36 @@ export function App() {
     }, 50);
   };
 
-  if (hash === '#admin' && !adminOverrideActive()) {
+  // 1. Loading state while checking auth session
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-palm px-6 text-center text-ivory">
+        <p className="font-serif text-3xl tracking-[0.18em] text-ivory">
+          {WEDDING_CONFIG.monogram}
+        </p>
+        <Loader2 className="mt-5 h-6 w-6 animate-spin text-gold-light" />
+      </div>
+    );
+  }
+
+  // 2. Strict Private Gate — blocks ALL routes/URLs/hashes until verified sign-in
+  if (!member) {
+    return (
+      <PrivateGate
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        accessDeniedMessage={accessDeniedMessage}
+        onAuthSuccess={refreshMembership}
+      />
+    );
+  }
+
+  // 3. Admin Portal (only accessible to authenticated wedding admins)
+  if (hash === '#admin' && member.is_admin && !adminOverrideActive()) {
     return <AdminDashboard onExit={exitAdmin} />;
   }
 
+  // 4. Destination Detail Page (`#discover/<slug>`)
   const discoverSlug = parseDiscoverSlug(hash);
   const activeDestination = discoverSlug
     ? getDestinationBySlug(discoverSlug)
@@ -105,10 +208,16 @@ export function App() {
     );
   }
 
+  // 5. Full Authenticated Wedding Website
   return (
     <div className="min-h-screen bg-ivory text-ink">
       <AnnouncementBanner lang={lang} />
-      <Navbar lang={lang} onToggleLang={handleToggleLang} />
+      <Navbar
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        memberName={member.full_name}
+        onSignOut={handleSignOut}
+      />
       <main>
         <Hero lang={lang} />
         <StorySection lang={lang} />
@@ -116,6 +225,7 @@ export function App() {
         <TravelSection lang={lang} />
         <RegistrySection lang={lang} />
         <GallerySection lang={lang} />
+        <GuestBlogSection lang={lang} member={member} />
         <UpdatesSection lang={lang} />
         <PanamaGuideSection
           lang={lang}
@@ -124,7 +234,12 @@ export function App() {
         <FaqSection lang={lang} />
         <RsvpSection lang={lang} />
       </main>
-      <Footer lang={lang} onOpenAdmin={openAdmin} />
+      <Footer
+        lang={lang}
+        isAdmin={member.is_admin}
+        onOpenAdmin={openAdmin}
+        onSignOut={handleSignOut}
+      />
     </div>
   );
 }

@@ -1,12 +1,14 @@
-import { ArrowUp, Lock, Mail } from 'lucide-react';
+import { ArrowUp, Lock, LogOut, Mail } from 'lucide-react';
 import { Language, WEDDING_CONFIG } from '../data/wedding';
 
 interface FooterProps {
   lang: Language;
+  isAdmin: boolean;
   onOpenAdmin: () => void;
+  onSignOut: () => void;
 }
 
-export function Footer({ lang, onOpenAdmin }: FooterProps) {
+export function Footer({ lang, isAdmin, onOpenAdmin, onSignOut }: FooterProps) {
   return (
     <footer className="border-t border-ivory/10 bg-[#132B1F] py-14 text-ivory/80">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 text-center sm:flex-row sm:text-left">
@@ -19,7 +21,7 @@ export function Footer({ lang, onOpenAdmin }: FooterProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 text-xs tracking-wider">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs tracking-wider">
           <a
             href={`mailto:${WEDDING_CONFIG.email}`}
             className="inline-flex items-center gap-1.5 text-ivory/80 transition-colors hover:text-gold-light"
@@ -28,13 +30,24 @@ export function Footer({ lang, onOpenAdmin }: FooterProps) {
             {WEDDING_CONFIG.email}
           </a>
 
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ivory/20 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-ivory/75 transition-colors hover:border-gold-light hover:text-gold-light"
+            >
+              <Lock className="h-3 w-3" />
+              Admin
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={onOpenAdmin}
+            onClick={onSignOut}
             className="inline-flex items-center gap-1.5 rounded-full border border-ivory/20 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-ivory/75 transition-colors hover:border-gold-light hover:text-gold-light"
           >
-            <Lock className="h-3 w-3" />
-            Admin
+            <LogOut className="h-3 w-3" />
+            {lang === 'en' ? 'Sign Out' : 'Salir'}
           </button>
 
           <a

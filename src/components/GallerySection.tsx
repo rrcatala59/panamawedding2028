@@ -47,8 +47,6 @@ export function GallerySection({ lang }: GallerySectionProps) {
   const [file, setFile] = useState<File | null>(null);
   const [album, setAlbum] = useState('guests');
   const [caption, setCaption] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
@@ -96,13 +94,11 @@ export function GallerySection({ lang }: GallerySectionProps) {
       const recorded = await uploadWeddingPhoto(file, {
         album,
         caption: caption.trim() || undefined,
-        guestEmail: guestEmail.trim() || undefined,
-        inviteCode: inviteCode.trim() || undefined,
       });
 
       if (recorded.approved) {
         setPhotos((prev) => [
-          { ...recorded, uploaded_by_email: guestEmail.trim() || null },
+          { ...recorded, uploaded_by_email: null },
           ...prev,
         ]);
       }
@@ -237,8 +233,8 @@ export function GallerySection({ lang }: GallerySectionProps) {
             </h3>
             <p className="mt-2 text-sm text-stone">
               {lang === 'en'
-                ? 'Enter your registered email and invite code (or sign in as an admin) to upload directly to our album.'
-                : 'Ingresa tu correo registrado y código de invitación para subir una foto al álbum.'}
+                ? 'Choose a photo and album to upload directly to our private gallery—Allison & Ryan review guest photos before publishing.'
+                : 'Elige una foto y un álbum para subirla a nuestra galería privada—Allison y Ryan revisan las fotos antes de publicarlas.'}
             </p>
 
             {uploadSuccess ? (
@@ -270,49 +266,21 @@ export function GallerySection({ lang }: GallerySectionProps) {
                   />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-[0.16em] text-palm">
-                      {lang === 'en' ? 'Album' : 'Álbum'}
-                    </label>
-                    <select
-                      value={album}
-                      onChange={(e) => setAlbum(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                    >
-                      {ALBUM_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label[lang]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-[0.16em] text-palm">
-                      {lang === 'en' ? 'Invite Code' : 'Código de Invitación'}
-                    </label>
-                    <input
-                      type="text"
-                      value={inviteCode}
-                      onChange={(e) => setInviteCode(e.target.value)}
-                      placeholder="PW28-XXXXXX"
-                      className="mt-1.5 w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                    />
-                  </div>
-                </div>
-
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-[0.16em] text-palm">
-                    {lang === 'en' ? 'Your Registered Email' : 'Tu Correo Registrado'}
+                    {lang === 'en' ? 'Album' : 'Álbum'}
                   </label>
-                  <input
-                    type="email"
-                    value={guestEmail}
-                    onChange={(e) => setGuestEmail(e.target.value)}
-                    placeholder="guest@example.com"
+                  <select
+                    value={album}
+                    onChange={(e) => setAlbum(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                  />
+                  >
+                    {ALBUM_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label[lang]}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>

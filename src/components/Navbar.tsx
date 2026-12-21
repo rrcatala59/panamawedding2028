@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Globe, Menu, X } from 'lucide-react';
+import { Globe, LogOut, Menu, X } from 'lucide-react';
 import { Language, UI_COPY, WEDDING_CONFIG } from '../data/wedding';
 
 interface NavbarProps {
   lang: Language;
   onToggleLang: () => void;
+  memberName?: string;
+  onSignOut: () => void;
 }
 
-export function Navbar({ lang, onToggleLang }: NavbarProps) {
+export function Navbar({
+  lang,
+  onToggleLang,
+  memberName,
+  onSignOut,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -23,9 +30,9 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
     { href: '#weekend', label: UI_COPY.nav.weekend[lang] },
     { href: '#travel', label: UI_COPY.nav.travel[lang] },
     { href: '#gallery', label: UI_COPY.nav.gallery[lang] },
+    { href: '#blog', label: lang === 'en' ? 'Blog' : 'Blog' },
+    { href: '#panama', label: lang === 'en' ? 'Discover' : 'Panamá' },
     { href: '#registry', label: lang === 'en' ? 'Registry' : 'Regalos' },
-    { href: '#updates', label: UI_COPY.nav.updates[lang] },
-    { href: '#faq', label: UI_COPY.nav.faq[lang] },
   ];
 
   return (
@@ -44,19 +51,19 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
           {WEDDING_CONFIG.monogram}
         </a>
 
-        <nav className="hidden items-center gap-6 lg:flex">
+        <nav className="hidden items-center gap-5 lg:flex">
           {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.16em] transition-colors hover:text-gold"
+              className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] transition-colors hover:text-gold"
             >
               {link.label}
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
           <button
             type="button"
             onClick={onToggleLang}
@@ -81,6 +88,26 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
           >
             {UI_COPY.nav.rsvp[lang]}
           </a>
+
+          <button
+            type="button"
+            onClick={onSignOut}
+            title={
+              memberName
+                ? `${lang === 'en' ? 'Sign out' : 'Cerrar sesión'} (${memberName})`
+                : lang === 'en'
+                ? 'Sign out'
+                : 'Cerrar sesión'
+            }
+            aria-label="Sign out"
+            className={`inline-flex items-center gap-1 rounded-full border p-2 transition-colors ${
+              scrolled
+                ? 'border-sand-dark text-stone hover:border-terracotta hover:text-terracotta'
+                : 'border-ivory/35 text-ivory/85 hover:border-ivory hover:text-ivory'
+            }`}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
@@ -129,6 +156,17 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
             >
               {UI_COPY.nav.rsvp[lang]}
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onSignOut();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-sand-dark px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-stone hover:border-terracotta hover:text-terracotta"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              {lang === 'en' ? 'Sign Out' : 'Cerrar Sesión'}
+            </button>
           </nav>
         </div>
       )}

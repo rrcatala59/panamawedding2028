@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
 
     const supabaseAdmin = createAdminClient();
 
-    // 1. Authorize caller: either an authenticated wedding admin OR a validated guest
+    // 1. Authorize caller: authenticated wedding admin, authenticated registered guest, OR inviteCode fallback
     const adminCheck = await verifyWeddingAdmin(req, supabaseAdmin);
     let uploaderEmail = '';
     let isAdmin = false;
@@ -85,6 +85,22 @@ Deno.serve(async (req: Request) => {
     if (adminCheck.isAdmin && adminCheck.user?.email) {
       isAdmin = true;
       uploaderEmail = adminCheck.user.email.toLowerCase();
+    } else if (adminCheck.isAuthenticated && adminCheck.user) {
+      // Registered guest signed in via email + password
+      const { data: linkedGuest } = await supabaseAdmin
+        .from('wedding_guests')
+        .select('id, email')
+        .eq('auth_user_id', adminCheck.user.id)
+        .maybeSingle();
+
+      if (!linkedGuest) {
+        return jsonResponse(
+          req,
+          { error: 'Unauthorized. Your account is not linked to an invited wedding guest.' },
+          403
+        );
+      }
+      uploaderEmail = (linkedGuest.email ?? adminCheck.user.email ?? '').toLowerCase();
     } else {
       const guest = await verifyWeddingGuest(
         supabaseAdmin,
@@ -96,7 +112,7 @@ Deno.serve(async (req: Request) => {
           req,
           {
             error:
-              'Unauthorized. Sign in as a wedding admin or provide a valid guest email and invite code.',
+              'Unauthorized. Sign in with your wedding account or provide a valid guest email and invite code.',
           },
           401
         );
