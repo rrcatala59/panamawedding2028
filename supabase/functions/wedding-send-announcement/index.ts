@@ -213,9 +213,11 @@ Deno.serve(async (req: Request) => {
           );
         }
 
-        const rsvpByGuest = new Map<string, boolean>(
-          (rsvps ?? []).map((row) => [row.guest_id, Boolean(row.attending)])
-        );
+        const rsvpByGuest = new Map<string, boolean>();
+        for (const row of rsvps ?? []) {
+          const prev = rsvpByGuest.get(row.guest_id) ?? false;
+          rsvpByGuest.set(row.guest_id, prev || Boolean(row.attending));
+        }
 
         filteredGuests = filteredGuests.filter((guest) => {
           if (audience === 'attending') {
@@ -225,10 +227,10 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      // Deduplicate by lowercase email
+      // Deduplicate by lowercase email (skip plus-ones with no email)
       const seen = new Set<string>();
       for (const guest of filteredGuests) {
-        const normalized = guest.email.trim().toLowerCase();
+        const normalized = (guest.email ?? '').trim().toLowerCase();
         if (!normalized || seen.has(normalized)) continue;
         seen.add(normalized);
         recipients.push({ full_name: guest.full_name, email: normalized });

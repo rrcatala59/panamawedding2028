@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { Language, UI_COPY } from '../data/wedding';
 import {
-  fetchRsvpsForGuests,
+  fetchEvents,
   findHouseholdsByName,
   HouseholdMatch,
   MEAL_OPTIONS,
@@ -64,7 +64,6 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
   const [matches, setMatches] = useState<HouseholdMatch[] | null>(null);
   const [selected, setSelected] = useState<HouseholdMatch | null>(null);
   const [events, setEvents] = useState<{ id: string; title: string }[]>([]);
-  const [existingRsvps, setExistingRsvps] = useState<RsvpRow[]>([]);
   const [form, setForm] = useState<HouseholdFormState>({});
   const [saving, setSaving] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
@@ -74,14 +73,9 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
     setSelected(match);
     setSavedOk(false);
     setSaveError(null);
-    const guestIds = match.guests.map((g) => g.id);
-    const [eventRows, rsvpRows] = await Promise.all([
-      import('../lib/householdApi').then((m) => m.fetchEvents()),
-      fetchRsvpsForGuests(guestIds),
-    ]);
+    const eventRows = await fetchEvents();
     setEvents(eventRows.map((e) => ({ id: e.id, title: e.title })));
-    setExistingRsvps(rsvpRows);
-    setForm(buildInitialForm(match, eventRows, rsvpRows));
+    setForm(buildInitialForm(match, eventRows, match.rsvps));
   };
 
   const handleSearch = async (e: FormEvent) => {
@@ -127,9 +121,6 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
       for (const event of events) {
         const state = form[guest.id]?.[event.id];
         if (!state) continue;
-        const existing = existingRsvps.find(
-          (r) => r.guest_id === guest.id && r.event_id === event.id
-        );
         cells.push({
           guestId: guest.id,
           eventId: event.id,
@@ -139,18 +130,13 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
             state.status === 'attending' && state.dietaryRestrictions.trim()
               ? state.dietaryRestrictions.trim()
               : null,
-          existingId: existing?.id,
         });
       }
     }
 
-    const result = await saveRsvpCells(cells);
+    const result = await saveRsvpCells(selected.household.id, cells);
     if (result.saved) {
       setSavedOk(true);
-      const refreshed = await fetchRsvpsForGuests(
-        selected.guests.map((g) => g.id)
-      );
-      setExistingRsvps(refreshed);
     } else {
       setSaveError(result.error ?? 'Failed to save.');
     }

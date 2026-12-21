@@ -11,9 +11,9 @@ import {
   RsvpRow,
   RsvpStatus,
   RSVP_STATUSES,
+  setAdminGuestEventRsvp,
   upsertHousehold,
 } from '../../lib/householdApi';
-import { supabase } from '../../lib/supabase';
 
 interface HouseholdsAdminProps {
   onError: (message: string) => void;
@@ -137,21 +137,16 @@ export function HouseholdsAdmin({ onError, onStatus }: HouseholdsAdminProps) {
   ) => {
     const key = `${guestId}:${event.id}`;
     const existing = rsvpByGuestEvent.get(key);
-    if (!supabase) return;
 
-    const payload = {
-      guest_id: guestId,
-      event_id: event.id,
+    const { error } = await setAdminGuestEventRsvp({
+      existingId: existing?.id,
+      guestId,
+      eventId: event.id,
       status,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error } = existing
-      ? await supabase.from('rsvps').update(payload).eq('id', existing.id)
-      : await supabase.from('rsvps').insert(payload);
+    });
 
     if (error) {
-      onError(error.message);
+      onError(error);
       return;
     }
     loadData();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Megaphone, Save } from 'lucide-react';import { fetchSiteBanner, SiteBannerRow, updateSiteBanner } from '../../lib/householdApi';
+import { Loader2, Megaphone, Save } from 'lucide-react';
+import { fetchSiteBanner, SiteBannerRow, updateSiteBanner } from '../../lib/householdApi';
 
 interface BannerAdminProps {
   onError: (message: string) => void;

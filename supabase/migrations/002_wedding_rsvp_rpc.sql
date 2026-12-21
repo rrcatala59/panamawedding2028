@@ -89,7 +89,7 @@ begin
     nullif(trim(coalesce(p_dietary_notes, '')), ''),
     nullif(trim(coalesce(p_flight_info, '')), '')
   )
-  on conflict (guest_id) do update
+  on conflict (guest_id) where event_id is null do update
   set
     attending = excluded.attending,
     meal_choice = excluded.meal_choice,

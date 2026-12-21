@@ -2,36 +2,26 @@
 
 ## Product intent & audience
 
-- Destination wedding site for panamawedding2028.com (Panama, 2028), inspired by The Knot-style wedding sites.
-- Audiences: anonymous wedding guests (RSVP, schedule, travel info, registry) and admin(s) managing data via `/admin`.
+- Destination wedding site for panamawedding2028.com (Allison & Ryan, Early 2028, Providence, RI → Panama City, Panama).
+- Audiences: anonymous wedding guests (household RSVP, schedule, travel info, registry, photo gallery) and authenticated admin(s) via `/#admin`.
 - Guest-facing is anonymous; admin access is the only authenticated surface.
-
-## Brand personality & voice
-
-- Warm, celebratory destination-wedding tone; terracotta accent styling for key notices (announcement banner).
-- Bilingual touches: banner content seeded in English and Spanish.
-
-## Visual design & UX direction
-
-- Top announcement banner: terracotta, optional link, dismissible, editable from admin.
-- Schedule & Dress Code: event cards sorted by `sort_order` showing date/time, venue address, dress code badge, "Open in Maps" link, description.
-- Travel & Stay: four tabs — Flights (PTY), Hotels/Room Blocks (with booking codes + external hotel links), Local Transport (shuttles, Uber, Metro), Things to Do (Casco Viejo, Panama Canal, San Blas, Boquete).
-- Household RSVP: single name-search input → household with all linked guests; per-guest, per-event attending/declined toggles; meal preferences and dietary notes when attending.
-- Registry Hub: card grid from `registry_items` with external store links, plus honeymoon fund card.
-- Admin dashboard: tabbed (existing tabs + Households & Guests, RSVP Summaries & Export, Banner editor); headcounts by event and meal choice; CSV export; manual RSVP override per guest per event.
 
 ## Decisions, constraints & rationale
 
-- Stack: Vite + React SPA, Supabase backend.
-- DB schema in use: `households`, `guests`, `events`, `rsvps`, `registry_items` (new-style tables; legacy `wedding_*` tables exist). Tables were empty before seeding.
-- RLS: tables initially had zero policies; migration added policies — public/anon read for guest-facing content; RSVPs are anonymous-writable with anon SELECT (read-back) plus a uniqueness guard to prevent duplicate rows on repeat visits.
-- Household lookup is server-side to protect household access codes from exposure.
-- RSVP model is per-guest, per-event (replacing the earlier one-per-guest flow).
-- Admin authorization via existing `wedding_is_admin()` allowlist pattern; admin enforced at the database level.
-- Seed data exists: sample households (Maria Alvarez, Wei Chen, Jordan Miller), three events (welcome cocktails, ceremony, farewell brunch), six registry stores, banner with "book flights by March 1" reminder.
-
-## Open questions & assumptions
-
-- Live click-through testing of the RSVP search/save flow hasn't been verified; recommend a preview pass.
-- Legacy `wedding_*` tables coexist with new tables; cleanup/deprecation undecided.
-- Whether hotels booking codes or other seeded content should be real vs. placeholder needs confirmation from the couple.
+- Stack: Vite + React + TypeScript + Tailwind SPA, deployed via Cloudflare Pages, backed by the **shared Supabase project `expatlifepanama`**.
+- **CRITICAL SCHEMA RULE:** Every single database table, index, function, and RLS policy MUST use the `wedding_` prefix so it never collides with other `expatlifepanama` tables:
+  - `wedding_admins`
+  - `wedding_posts`
+  - `wedding_events`
+  - `wedding_photos`
+  - `wedding_households`
+  - `wedding_guests`
+  - `wedding_rsvps`
+  - `wedding_registry_items`
+  - `wedding_site_banner`
+- **NEVER** create unprefixed tables (`households`, `guests`, `events`, `rsvps`, `registry_items`, `site_banner`).
+- **RLS & Security:**
+  - `wedding_households`, `wedding_guests`, and `wedding_rsvps` never allow public `SELECT` or `UPDATE` of guest PII.
+  - Public household RSVP lookup and per-event saving run through scoped `SECURITY DEFINER` RPCs (`wedding_find_households` and `wedding_save_household_rsvps`) that never return guest emails, phones, addresses, or admin notes.
+  - Admin authorization uses `public.wedding_is_admin()` (`app_metadata` claim or `public.wedding_admins` allowlist).
+  - Keep `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` strictly in Supabase Edge Function secrets (never `VITE_*`).
