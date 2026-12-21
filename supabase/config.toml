@@ -1,0 +1,13 @@
+# Supabase CLI configuration for panamawedding2028.com
+# Shared remote project: expatlifepanama
+#
+# Both Edge Functions verify auth explicitly inside the handler via
+# supabaseAdmin.auth.getUser(token) (and validated guest invite_code for
+# guest photo uploads), so verify_jwt is set to false for clean CORS and
+# flexible guest/admin authorization.
+
+[functions.wedding-photo-upload-sign]
+verify_jwt = false
+
+[functions.wedding-send-announcement]
+verify_jwt = false

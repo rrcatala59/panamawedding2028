@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+import { Language } from './data/wedding';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { StorySection } from './components/StorySection';
+import { ScheduleSection } from './components/ScheduleSection';
+import { TravelSection } from './components/TravelSection';
+import { GallerySection } from './components/GallerySection';
+import { UpdatesSection } from './components/UpdatesSection';
+import { PanamaGuideSection } from './components/PanamaGuideSection';
+import { FaqSection } from './components/FaqSection';
+import { RsvpSection } from './components/RsvpSection';
+import { Footer } from './components/Footer';
+import { AdminDashboard } from './components/AdminDashboard';
+
+export function App() {
+  const [lang, setLang] = useState<Language>('en');
+  const [isAdminView, setIsAdminView] = useState<boolean>(
+    () => window.location.hash === '#admin'
+  );
+
+  useEffect(() => {
+    const syncHash = () => setIsAdminView(window.location.hash === '#admin');
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  const handleToggleLang = () => {
+    setLang((prev) => (prev === 'en' ? 'es' : 'en'));
+  };
+
+  const openAdmin = () => {
+    window.location.hash = 'admin';
+    setIsAdminView(true);
+    window.scrollTo({ top: 0 });
+  };
+
+  const exitAdmin = () => {
+    window.history.replaceState(null, '', window.location.pathname);
+    setIsAdminView(false);
+  };
+
+  if (isAdminView) {
+    return <AdminDashboard onExit={exitAdmin} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-ivory text-ink">
+      <Navbar lang={lang} onToggleLang={handleToggleLang} />
+      <main>
+        <Hero lang={lang} />
+        <StorySection lang={lang} />
+        <ScheduleSection lang={lang} />
+        <TravelSection lang={lang} />
+        <GallerySection lang={lang} />
+        <UpdatesSection lang={lang} />
+        <PanamaGuideSection lang={lang} />
+        <FaqSection lang={lang} />
+        <RsvpSection lang={lang} />
+      </main>
+      <Footer lang={lang} onOpenAdmin={openAdmin} />
+    </div>
+  );
+}
+
+export default App;

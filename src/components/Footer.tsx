@@ -1,0 +1,51 @@
+import { ArrowUp, Lock, Mail } from 'lucide-react';
+import { Language, WEDDING_CONFIG } from '../data/wedding';
+
+interface FooterProps {
+  lang: Language;
+  onOpenAdmin: () => void;
+}
+
+export function Footer({ lang, onOpenAdmin }: FooterProps) {
+  return (
+    <footer className="border-t border-ivory/10 bg-[#132B1F] py-14 text-ivory/80">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 text-center sm:flex-row sm:text-left">
+        <div>
+          <p className="font-serif text-2xl tracking-[0.16em] text-ivory">
+            {WEDDING_CONFIG.couple.display}
+          </p>
+          <p className="mt-1 text-xs uppercase tracking-[0.2em] text-gold-light">
+            {WEDDING_CONFIG.weekendDisplay[lang]} · {WEDDING_CONFIG.domain}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-4 text-xs tracking-wider">
+          <a
+            href={`mailto:${WEDDING_CONFIG.email}`}
+            className="inline-flex items-center gap-1.5 text-ivory/80 transition-colors hover:text-gold-light"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            {WEDDING_CONFIG.email}
+          </a>
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="inline-flex items-center gap-1.5 rounded-full border border-ivory/20 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-ivory/75 transition-colors hover:border-gold-light hover:text-gold-light"
+          >
+            <Lock className="h-3 w-3" />
+            Admin
+          </button>
+
+          <a
+            href="#top"
+            className="inline-flex items-center gap-1.5 rounded-full border border-ivory/20 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-ivory/90 transition-colors hover:border-gold-light hover:text-gold-light"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+            {lang === 'en' ? 'Back to Top' : 'Subir'}
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}
