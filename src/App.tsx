@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Language } from './data/wedding';
+import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { StorySection } from './components/StorySection';
@@ -10,6 +11,7 @@ import { UpdatesSection } from './components/UpdatesSection';
 import { PanamaGuideSection } from './components/PanamaGuideSection';
 import { FaqSection } from './components/FaqSection';
 import { RsvpSection } from './components/RsvpSection';
+import { RegistrySection } from './components/RegistrySection';
 import { Footer } from './components/Footer';
 import { AdminDashboard } from './components/AdminDashboard';
 
@@ -46,6 +48,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-ivory text-ink">
+      <AnnouncementBanner lang={lang} />
       <Navbar lang={lang} onToggleLang={handleToggleLang} />
       <main>
         <Hero lang={lang} />
@@ -56,6 +59,7 @@ export function App() {
         <UpdatesSection lang={lang} />
         <PanamaGuideSection lang={lang} />
         <FaqSection lang={lang} />
+        <RegistrySection lang={lang} />
         <RsvpSection lang={lang} />
       </main>
       <Footer lang={lang} onOpenAdmin={openAdmin} />

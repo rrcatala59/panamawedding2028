@@ -29,12 +29,15 @@ import {
   sendWeddingAnnouncement,
   uploadWeddingPhoto,
 } from '../lib/weddingApi';
+import { HouseholdsAdmin } from './admin/HouseholdsAdmin';
+import { RsvpSummaries } from './admin/RsvpSummaries';
+import { BannerAdmin } from './admin/BannerAdmin';
 
 interface AdminDashboardProps {
   onExit: () => void;
 }
 
-type AdminTab = 'guests' | 'photos' | 'posts' | 'events' | 'announcements';
+type AdminTab = 'households' | 'summaries' | 'banner' | 'guests' | 'photos' | 'posts' | 'events' | 'announcements';
 
 function makeInviteCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -641,7 +644,10 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
         {/* Navigation Tabs */}
         <div className="mt-8 flex flex-wrap gap-2 border-b border-sand-dark pb-4">
           {[
-            { id: 'guests' as const, label: 'Guests & RSVPs', icon: Users },
+            { id: 'households' as const, label: 'Households & Guests', icon: Users },
+            { id: 'summaries' as const, label: 'RSVP Summaries & Export', icon: Users },
+            { id: 'banner' as const, label: 'Banner', icon: Newspaper },
+            { id: 'guests' as const, label: 'Legacy Guest List', icon: Users },
             { id: 'photos' as const, label: `Photos (${stats.pendingPhotos} pending)`, icon: ImageIcon },
             { id: 'posts' as const, label: 'Updates', icon: Newspaper },
             { id: 'events' as const, label: 'Events', icon: CalendarPlus },
@@ -665,6 +671,33 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
             );
           })}
         </div>
+
+        {/* Tab: Households & Guests */}
+        {activeTab === 'households' && (
+          <div className="mt-8">
+            <HouseholdsAdmin
+              onError={setErrorBanner}
+              onStatus={setStatusBanner}
+            />
+          </div>
+        )}
+
+        {/* Tab: RSVP Summaries & CSV export */}
+        {activeTab === 'summaries' && (
+          <div className="mt-8">
+            <RsvpSummaries onError={setErrorBanner} />
+          </div>
+        )}
+
+        {/* Tab: Announcement banner */}
+        {activeTab === 'banner' && (
+          <div className="mt-8">
+            <BannerAdmin
+              onError={setErrorBanner}
+              onStatus={setStatusBanner}
+            />
+          </div>
+        )}
 
         {/* Tab 1: Guests & RSVPs */}
         {activeTab === 'guests' && (

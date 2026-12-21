@@ -23,6 +23,7 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
     { href: '#weekend', label: UI_COPY.nav.weekend[lang] },
     { href: '#travel', label: UI_COPY.nav.travel[lang] },
     { href: '#gallery', label: UI_COPY.nav.gallery[lang] },
+    { href: '#registry', label: lang === 'en' ? 'Registry' : 'Regalos' },
     { href: '#updates', label: UI_COPY.nav.updates[lang] },
     { href: '#faq', label: UI_COPY.nav.faq[lang] },
   ];
