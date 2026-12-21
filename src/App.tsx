@@ -15,14 +15,27 @@ import { RegistrySection } from './components/RegistrySection';
 import { Footer } from './components/Footer';
 import { AdminDashboard } from './components/AdminDashboard';
 
+const ADMIN_EXIT_KEY = 'pw_admin_exit_override';
+
+function adminOverrideActive(): boolean {
+  try {
+    return window.sessionStorage.getItem(ADMIN_EXIT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const [lang, setLang] = useState<Language>('en');
   const [isAdminView, setIsAdminView] = useState<boolean>(
-    () => window.location.hash === '#admin'
+    () => window.location.hash === '#admin' && !adminOverrideActive()
   );
 
   useEffect(() => {
-    const syncHash = () => setIsAdminView(window.location.hash === '#admin');
+    const syncHash = () =>
+      setIsAdminView(
+        window.location.hash === '#admin' && !adminOverrideActive()
+      );
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
   }, []);
@@ -32,12 +45,22 @@ export function App() {
   };
 
   const openAdmin = () => {
+    try {
+      window.sessionStorage.removeItem(ADMIN_EXIT_KEY);
+    } catch {
+      // private mode — deep link still works for this session
+    }
     window.location.hash = 'admin';
     setIsAdminView(true);
     window.scrollTo({ top: 0 });
   };
 
   const exitAdmin = () => {
+    try {
+      window.sessionStorage.setItem(ADMIN_EXIT_KEY, '1');
+    } catch {
+      // ignore
+    }
     window.history.replaceState(null, '', window.location.pathname);
     setIsAdminView(false);
   };
