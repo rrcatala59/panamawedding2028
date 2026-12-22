@@ -12,7 +12,7 @@
  *
  * Optional Edge Function env overrides:
  *   - RESEND_FROM_EMAIL (default: updates@panamawedding2028.com)
- *   - RESEND_FROM_NAME  (default: Allison & Ryan · Panama Wedding 2028)
+ *   - RESEND_FROM_NAME  (default: Allison & Ryan - Panama Wedding 2028)
  */
 
 import { getCorsHeaders, jsonResponse } from '../_shared/weddingCors.ts';
@@ -135,10 +135,26 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const rawFromEmail = (
+      Deno.env.get('RESEND_FROM_EMAIL') ?? 'updates@panamawedding2028.com'
+    ).trim();
     const fromEmail =
-      Deno.env.get('RESEND_FROM_EMAIL') ?? 'updates@panamawedding2028.com';
+      rawFromEmail.match(/<([^>]+)>/)?.[1]?.trim() ||
+      rawFromEmail ||
+      'updates@panamawedding2028.com';
+
+    const rawFromName = (
+      Deno.env.get('RESEND_FROM_NAME') ?? 'Allison & Ryan - Panama Wedding 2028'
+    ).trim();
+    // Strip non-ASCII chars (like middle dots), angle brackets, and quotes so
+    // email clients (Apple Mail / iCloud) never render garbled MIME-encoded text.
     const fromName =
-      Deno.env.get('RESEND_FROM_NAME') ?? 'Allison & Ryan · Panama Wedding 2028';
+      rawFromName
+        .replace(/[^\x20-\x7E]/g, '')
+        .replace(/[<>"]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Allison & Ryan - Panama Wedding 2028';
+
     const fromHeader = `${fromName} <${fromEmail}>`;
 
     const body = (await req.json()) as AnnouncementRequestBody;
@@ -290,7 +306,7 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse(req, {
       audience,
-      from: fromEmail,
+      from: fromHeader,
       sentCount,
       failedCount,
       batchIds,
