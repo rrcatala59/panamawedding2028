@@ -146,6 +146,17 @@ Deno.serve(async (req: Request) => {
           500
         );
       }
+      // R2 Access Key IDs are exactly 32 hex characters. A different length
+      // means the wrong value was pasted (e.g. the secret key or another token).
+      if (!/^[a-f0-9]{32}$/i.test(r2AccessKeyIdU)) {
+        return jsonResponse(
+          req,
+          {
+            error: `R2_ACCESS_KEY_ID is invalid (length ${r2AccessKeyIdU.length}). It must be the 32-character Access Key ID from a Cloudflare R2 API token — not the Secret Access Key.`,
+          },
+          500
+        );
+      }
       const contentType = (body.contentType ?? '').trim().toLowerCase();
       const ext = ALLOWED_MIME_TYPES[contentType];
       if (!ext) {

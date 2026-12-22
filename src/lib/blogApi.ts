@@ -97,7 +97,7 @@ export interface CreateBlogPostInput {
 
 export async function createBlogPost(
   input: CreateBlogPostInput
-): Promise<BlogPostRow> {
+): Promise<{ post: BlogPostRow; photoError: string | null }> {
   const client = getSupabaseClient();
 
   const { data, error } = await client
@@ -118,9 +118,16 @@ export async function createBlogPost(
 
   const post = data as Omit<BlogPostRow, 'photos'>;
 
-  const photos = await uploadPostPhotos(post.id, input.title, input.photoFiles);
+  let photos: BlogPostPhotoRow[] = [];
+  let photoError: string | null = null;
+  try {
+    photos = await uploadPostPhotos(post.id, input.title, input.photoFiles);
+  } catch (err) {
+    // The post itself is saved; surface the photo problem but don't lose it.
+    photoError = err instanceof Error ? err.message : 'Photo upload failed.';
+  }
 
-  return { ...post, photos };
+  return { post: { ...post, photos }, photoError };
 }
 
 /** Uploads each file server-side (browser → Edge Function → R2) and records gallery rows. */

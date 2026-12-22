@@ -115,7 +115,7 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
     setPostError(null);
 
     try {
-      const created = await createBlogPost({
+      const { post: created, photoError } = await createBlogPost({
         authorUserId: member.user_id,
         authorName: member.full_name || member.email,
         category,
@@ -128,6 +128,10 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
       setBody('');
       setPhotoFiles([]);
       setComposerOpen(false);
+      if (photoError) {
+        setPostError(photoError);
+        setComposerOpen(true);
+      }
     } catch (err) {
       setPostError(
         err instanceof Error ? err.message : 'Could not publish post.'
