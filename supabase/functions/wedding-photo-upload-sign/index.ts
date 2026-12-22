@@ -3,7 +3,7 @@
  * Shared project: expatlifepanama (panamawedding2028.com)
  *
  * Signs short-lived Cloudflare R2 PUT URLs targeting bucket `panamawedding-photos`
- * with public URLs served under `https://photos.panamawedding2028.com`, and records
+ * with public URLs served under `https://pub-21a248f8a3b342ea9990278672ca6cf2.r2.dev`, and records
  * uploaded metadata into `public.wedding_photos`.
  *
  * Required Edge Function secrets (NEVER expose with VITE_ prefix):
@@ -15,7 +15,7 @@
  *
  * Optional Edge Function env overrides:
  *   - R2_BUCKET (default: panamawedding-photos)
- *   - R2_PUBLIC_BASE_URL (default: https://photos.panamawedding2028.com)
+ *   - R2_PUBLIC_BASE_URL (default: https://pub-21a248f8a3b342ea9990278672ca6cf2.r2.dev)
  */
 
 import { getCorsHeaders, jsonResponse } from '../_shared/weddingCors.ts';
@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
 
     const r2Bucket = Deno.env.get('R2_BUCKET') ?? 'panamawedding-photos';
     const publicBaseUrl = (
-      Deno.env.get('R2_PUBLIC_BASE_URL') ?? 'https://photos.panamawedding2028.com'
+      Deno.env.get('R2_PUBLIC_BASE_URL') ?? 'https://pub-21a248f8a3b342ea9990278672ca6cf2.r2.dev'
     ).replace(/\/+$/, '');
 
     const album = sanitizeSlug(body.album ?? 'guests', 'guests');
