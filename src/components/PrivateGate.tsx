@@ -20,6 +20,7 @@ import {
   verifyInvitation,
 } from '../lib/authApi';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { PasswordInput } from './PasswordInput';
 
 interface PrivateGateProps {
   lang: Language;
@@ -349,15 +350,15 @@ export function PrivateGate({
                       >
                         {t('Password', 'Contraseña')}
                       </label>
-                      <input
+                      <PasswordInput
                         id="gate-signin-password"
-                        type="password"
                         required
                         autoComplete="current-password"
                         value={signInPassword}
                         onChange={(e) => setSignInPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="mt-1.5 w-full rounded-xl border border-sand-dark bg-white px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-palm"
+                        wrapperClassName="mt-1.5"
+                        className="w-full rounded-xl border border-sand-dark bg-white px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-palm"
                       />
                     </div>
 
@@ -577,15 +578,15 @@ export function PrivateGate({
                         <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-palm">
                           {t('Create Password', 'Crear Contraseña')} *
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           required
                           minLength={8}
                           autoComplete="new-password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Min 8 chars"
-                          className="mt-1 w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
+                          wrapperClassName="mt-1"
+                          className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
                         />
                       </div>
 
@@ -593,15 +594,15 @@ export function PrivateGate({
                         <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-palm">
                           {t('Confirm Password', 'Confirmar Contraseña')} *
                         </label>
-                        <input
-                          type="password"
+                        <PasswordInput
                           required
                           minLength={8}
                           autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="mt-1 w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
+                          wrapperClassName="mt-1"
+                          className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
                         />
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Loader2, Lock, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
+import { PasswordInput } from '../PasswordInput';
 import {
   AdminDirectoryEntry,
   createAdminUser,
@@ -186,8 +187,7 @@ export function AdminsAdmin({ session, onError, onStatus }: AdminsAdminProps) {
                 placeholder="Email *"
                 className="w-full rounded-xl border border-sand-dark px-3.5 py-2.5 text-sm outline-none focus:border-palm"
               />
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 value={newPassword}
@@ -237,8 +237,7 @@ export function AdminsAdmin({ session, onError, onStatus }: AdminsAdminProps) {
                 placeholder="Admin email *"
                 className="w-full rounded-xl border border-sand-dark px-3.5 py-2.5 text-sm outline-none focus:border-palm"
               />
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 value={passwordValue}
@@ -273,8 +272,7 @@ export function AdminsAdmin({ session, onError, onStatus }: AdminsAdminProps) {
             admins' passwords.
           </p>
           <div className="mt-4 space-y-3.5">
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
               value={passwordValue}

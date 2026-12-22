@@ -35,6 +35,7 @@ import { BannerAdmin } from './admin/BannerAdmin';
 import { RegistrationsAdmin } from './admin/RegistrationsAdmin';
 import { AdminsAdmin } from './admin/AdminsAdmin';
 import { GuestBlogAdmin } from './admin/GuestBlogAdmin';
+import { PasswordInput } from './PasswordInput';
 
 interface AdminDashboardProps {
   onExit: () => void;
@@ -553,12 +554,12 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
                 <label className="block text-xs font-semibold uppercase tracking-[0.16em] text-palm">
                   Password
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-sand-dark bg-white px-4 py-3 text-sm outline-none focus:border-palm"
+                  wrapperClassName="mt-1.5"
+                  className="w-full rounded-xl border border-sand-dark bg-white px-4 py-3 text-sm outline-none focus:border-palm"
                 />
               </div>
             )}
