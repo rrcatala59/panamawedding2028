@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.wedding-register-guest]
 verify_jwt = false
+
+[functions.wedding-admin-accounts]
+verify_jwt = false

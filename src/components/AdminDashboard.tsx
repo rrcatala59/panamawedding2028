@@ -32,12 +32,15 @@ import {
 import { HouseholdsAdmin } from './admin/HouseholdsAdmin';
 import { RsvpSummaries } from './admin/RsvpSummaries';
 import { BannerAdmin } from './admin/BannerAdmin';
+import { RegistrationsAdmin } from './admin/RegistrationsAdmin';
+import { AdminsAdmin } from './admin/AdminsAdmin';
+import { GuestBlogAdmin } from './admin/GuestBlogAdmin';
 
 interface AdminDashboardProps {
   onExit: () => void;
 }
 
-type AdminTab = 'households' | 'summaries' | 'banner' | 'guests' | 'photos' | 'posts' | 'events' | 'announcements';
+type AdminTab = 'households' | 'summaries' | 'banner' | 'guests' | 'photos' | 'posts' | 'events' | 'announcements' | 'registrations' | 'guestblog' | 'admins';
 
 function makeInviteCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -199,6 +202,27 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
       publishedPosts,
     };
   }, [guests, rsvps, photos, posts]);
+
+  // Pending registration count for the tab badge (loaded independently so the
+  // badge is fresh even before the Registrations tab is opened)
+  const [pendingRegistrations, setPendingRegistrations] = useState(0);
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    supabase
+      ?.rpc('wedding_list_registrations')
+      .then(({ data }) => {
+        if (!cancelled) {
+          const rows = (data ?? []) as Array<{ status?: string }> | null;
+          setPendingRegistrations(
+            (rows ?? []).filter((r) => r.status === 'pending').length
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -644,6 +668,8 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
         {/* Navigation Tabs */}
         <div className="mt-8 flex flex-wrap gap-2 border-b border-sand-dark pb-4">
           {[
+            { id: 'registrations' as const, label: `Registrations${pendingRegistrations > 0 ? ` (${pendingRegistrations})` : ''}`, icon: UserPlus },
+            { id: 'guestblog' as const, label: 'Guest Blog & Q&A', icon: Newspaper },
             { id: 'households' as const, label: 'Households & Guests', icon: Users },
             { id: 'summaries' as const, label: 'RSVP Summaries & Export', icon: Users },
             { id: 'banner' as const, label: 'Banner', icon: Newspaper },
@@ -652,6 +678,7 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
             { id: 'posts' as const, label: 'Updates', icon: Newspaper },
             { id: 'events' as const, label: 'Events', icon: CalendarPlus },
             { id: 'announcements' as const, label: 'Email Guests', icon: Mail },
+            { id: 'admins' as const, label: 'Admins & Passwords', icon: UserPlus },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -671,6 +698,26 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
             );
           })}
         </div>
+
+        {/* Tab: Registrations approval queue */}
+        {activeTab === 'registrations' && (
+          <div className="mt-8">
+            <RegistrationsAdmin
+              onError={setErrorBanner}
+              onStatus={setStatusBanner}
+            />
+          </div>
+        )}
+
+        {/* Tab: Guest blog moderation */}
+        {activeTab === 'guestblog' && (
+          <div className="mt-8">
+            <GuestBlogAdmin
+              onError={setErrorBanner}
+              onStatus={setStatusBanner}
+            />
+          </div>
+        )}
 
         {/* Tab: Households & Guests */}
         {activeTab === 'households' && (
@@ -693,6 +740,17 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
         {activeTab === 'banner' && (
           <div className="mt-8">
             <BannerAdmin
+              onError={setErrorBanner}
+              onStatus={setStatusBanner}
+            />
+          </div>
+        )}
+
+        {/* Tab: Admins & Passwords */}
+        {activeTab === 'admins' && session && (
+          <div className="mt-8">
+            <AdminsAdmin
+              session={session}
               onError={setErrorBanner}
               onStatus={setStatusBanner}
             />

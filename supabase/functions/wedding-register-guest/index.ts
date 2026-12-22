@@ -174,6 +174,7 @@ Deno.serve(async (req: Request) => {
           email,
           phone_optional: phoneOptional,
           address_optional: addressOptional,
+          approved: false,
         })
         .eq('id', match.guest_id);
 
@@ -199,6 +200,7 @@ Deno.serve(async (req: Request) => {
           address_optional: addressOptional,
           invite_code: `${inviteCode}-${userId.slice(0, 4).toUpperCase()}`,
           is_plus_one: false,
+          approved: false,
         });
 
       if (insertErr) {
@@ -210,6 +212,37 @@ Deno.serve(async (req: Request) => {
         );
       }
     }
+
+    // 5. Queue the registration for admin approval
+    let householdName: string | null = match.household_name ?? null;
+    let guestId: string | null = match.guest_id ?? null;
+
+    if (!guestId) {
+      const { data: linkedGuest } = await supabaseAdmin
+        .from('wedding_guests')
+        .select('id')
+        .eq('auth_user_id', userId)
+        .maybeSingle();
+      guestId = linkedGuest?.id ?? null;
+    }
+
+    if (!householdName && match.household_id) {
+      const { data: hh } = await supabaseAdmin
+        .from('wedding_households')
+        .select('household_name')
+        .eq('id', match.household_id)
+        .maybeSingle();
+      householdName = hh?.household_name ?? null;
+    }
+
+    await supabaseAdmin.from('wedding_registrations').insert({
+      guest_id: guestId,
+      email,
+      full_name: fullName,
+      invite_code: inviteCode,
+      household_name: householdName,
+      status: 'pending',
+    });
 
     return jsonResponse(
       req,

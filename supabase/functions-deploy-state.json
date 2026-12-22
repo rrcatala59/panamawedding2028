@@ -1,0 +1,21 @@
+{
+  "projectId": "73842782",
+  "functions": {
+    "wedding-photo-upload-sign": {
+      "hasChanged": false,
+      "hash": "5ace7a71416a3f0ae120ff3b796f95c6eb63bf5c4cda4315871c1afba34378508f27a0567eabddc70eed624a0fa90bfee7c05171e45b8f16f7b1aa45e9adb1a0"
+    },
+    "wedding-register-guest": {
+      "hasChanged": false,
+      "hash": "57b396ebc23f1acb19e4a82b12773116e4bff6b70c549ff36f17b93b8917bbe98f27a0567eabddc70eed624a0fa90bfee7c05171e45b8f16f7b1aa45e9adb1a0"
+    },
+    "wedding-send-announcement": {
+      "hasChanged": false,
+      "hash": "e6b2a5590eccf86a2adf737cb80e5e1e41c7d5e098402ff174e22f8eff6065938f27a0567eabddc70eed624a0fa90bfee7c05171e45b8f16f7b1aa45e9adb1a0"
+    },
+    "wedding-admin-accounts": {
+      "hasChanged": false,
+      "hash": "5a6c69e6fecbce4b5220217d14209910502ccd5314f0211f317ff213ba170eeb8f27a0567eabddc70eed624a0fa90bfee7c05171e45b8f16f7b1aa45e9adb1a0"
+    }
+  }
+}
