@@ -12,25 +12,28 @@
 
 ## Visual design & UX direction
 
-- **Password fields:** every password input site-wide uses a shared reusable show/hide field component with an eye toggle, toggling independently. Applied to: guest sign-in, guest create/confirm password, admin portal sign-in, add-admin initial password, "set any admin password" (master), and "change my password" (other admins).
+- **Password fields:** every password input site-wide uses a shared reusable show/hide field component with an eye toggle, applied to guest sign-in, guest create/confirm password, admin portal sign-in, add-admin initial password, "set any admin password" (master), and "change my password".
 
 ## Decisions, constraints & rationale
 
 - Stack: Vite + React + TypeScript + Tailwind SPA, deployed via Cloudflare Pages, backed by the **shared Supabase project `expatlifepanama`**.
 - **CRITICAL SCHEMA RULE:** Every table, index, function, and RLS policy MUST use the `wedding_` prefix (e.g. `wedding_admins`, `wedding_posts`, `wedding_events`, `wedding_photos`, `wedding_households`, `wedding_guests` with `auth_user_id`, `wedding_rsvps`, `wedding_registry_items`, `wedding_site_banner`, `wedding_blog_posts`, `wedding_blog_comments`, plus pending-registrations tracking). **NEVER** create unprefixed tables.
 - **Admin hierarchy:** Master admin is **Robert Catala** (rcatala@me.com). Database-level enforcement blocks non-master admins from ever editing, disabling, or deleting the master admin.
-- **Real admin emails:** Allison Catala now uses **allison.catala@gmail.com** (account created and registered as admin). Placeholder `allison.catala@example.com` entry should be deleted. Ryan Daly still has placeholder `ryan.daly@example.com` until his real email is used to create his account.
+- **Real admin emails:** Allison Catala uses **allison.catala@gmail.com** (registered admin). Placeholder `allison.catala@example.com` entry should be deleted. Ryan Daly still on placeholder `ryan.daly@example.com` until his real email creates his account.
 - **Idempotent admin registration:** Adding an admin whose email already exists refreshes their details instead of erroring (retry-safe). Master admin can never be demoted or modified this way.
-- **Photo upload architecture (fixed "Failed to fetch"):** browser→R2 direct uploads were blocked by missing CORS rules on the bucket. Uploads now route photo bytes through the signing Edge Function (server-side upload to R2) with the old direct path kept as fallback for very large files. Applied to blog posts, guest gallery, and admin photo uploader. ~15 MB per-file limit remains.
-- **Harmless known noise:** sign-out may log a "session not found" message when a session already expired — benign, no user impact.
+- **Photo upload architecture (fixed "Failed to fetch"):** browser→R2 direct uploads were blocked by missing CORS rules; uploads now route photo bytes through the signing Edge Function (server-side upload to R2), with direct path as fallback for very large files. Applied to blog posts, guest gallery, and admin uploader. ~15 MB per-file limit.
+- **R2 secret hygiene (ongoing fix):** A "non-2xx status code" from the upload Edge Function was traced to a corrupted **`R2_ACCESS_KEY_ID`** secret holding a 64-char value (the Secret Access Key) instead of the 32-char Access Key ID. The function now checks both `R2_ACCESS_KEY_ID` and the duplicate `R2_ACCESS_KEY` and uses whichever holds a valid 32-char key. User must fix the secret value manually in Bolt → database icon → Secrets; `R2_ACCESS_KEY` (duplicate) can be deleted. Secret changes take effect immediately, no redeploy. **Rotate the Cloudflare token once uploads are confirmed** — key values were exposed in chat. Never store secret values in code or memory.
+- **"Invalid login credentials"** on admin sign-in means email/password mismatch, not a bug; master admin can reset via "Set Any Admin Password".
+- **Harmless known noise:** sign-out may log a "session not found" message when a session already expired — benign.
 - **RLS & Security:**
-  - All wedding content tables require `public.wedding_is_registered_member()` (authenticated wedding admin OR linked `wedding_guests.auth_user_id = auth.uid()`); registration-approval status is enforced inside the member-access check.
+  - All wedding content tables require `public.wedding_is_registered_member()` (authenticated wedding admin OR linked `wedding_guests.auth_user_id = auth.uid()`); registration-approval status enforced inside the member-access check.
   - Admin password management and account creation go through a dedicated Edge Function using shared `weddingCors`/`weddingAuth` helpers; prefer DB RPCs over duplicating logic in the function.
-  - Keep `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` strictly in Supabase Edge Function secrets (never `VITE_*`). Never store admin passwords anywhere in code or memory.
+  - Keep `R2_*`, `RESEND_API_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` strictly in Supabase Edge Function secrets (never `VITE_*`). Never store admin passwords anywhere in code or memory.
 - Dashboard uses a tab system writing to `wedding_` tables; new panels follow the same patterns; Photos tab retains approve/delete flows.
 
 ## Open questions & assumptions
 
-- Ryan Daly's real email still needed; master admin can create his account and delete the placeholder entry via Admins & Passwords tab.
-- Exact desired behavior for rejected registrations (delete vs. keep rejected record) not yet specified.
+- Confirm the corrected `R2_ACCESS_KEY_ID` secret value resolves upload errors, then rotate the Cloudflare token.
+- Ryan Daly's real email still needed; master admin can create his account and delete the placeholder via Admins & Passwords tab.
+- Exact behavior for rejected registrations (delete vs. keep rejected record) not yet specified.
 - R2 bucket CORS rules were never configured; if the direct-upload fallback is needed, the bucket must be configured manually.
