@@ -187,13 +187,13 @@ export function PrivateGate({
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-palm text-ivory">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-ocean-700 text-white">
       <img
         src="/images/hero-panama.jpg"
         alt="Sunset wedding terrace overlooking the ocean in Panama City"
         className="absolute inset-0 h-full w-full object-cover object-center"
       />
-      <div className="absolute inset-0 bg-gradient-to-br from-palm/90 via-palm/80 to-[#11261B]/95" />
+      <div className="absolute inset-0 bg-gradient-to-br from-ocean-700/80 via-ocean-500/65 to-coral-600/75" />
 
       {/* Top Bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
@@ -221,12 +221,24 @@ export function PrivateGate({
             {t('Private Invitation Only', 'Solo Con Invitación Privada')}
           </span>
 
-          <h1 className="mt-6 font-serif text-5xl font-normal leading-tight tracking-wide text-ivory sm:text-6xl md:text-7xl">
-            {t('Welcome to', 'Bienvenidos a la Boda de')}{' '}
-            <span className="block text-gold-light">
-              Allison <span className="italic">&amp;</span> Ryan’s
-            </span>
-            {t('Panama Wedding', 'en Panamá')}
+          <h1 className="mt-6 font-serif text-5xl font-bold leading-tight tracking-tight text-white sm:text-6xl md:text-7xl">
+            {lang === 'en' ? (
+              <>
+                Welcome to{' '}
+                <span className="block text-gold-light">
+                  Allison <span className="italic font-normal">&amp;</span> Ryan’s
+                </span>
+                Panama Wedding
+              </>
+            ) : (
+              <>
+                Bienvenidos a la Boda de{' '}
+                <span className="block text-gold-light">
+                  Allison <span className="italic font-normal">&amp;</span> Ryan
+                </span>
+                en Panamá
+              </>
+            )}
           </h1>
 
           <div className="mx-auto my-7 h-px w-36 hairline-gold lg:mx-0" />
@@ -371,12 +383,12 @@ export function PrivateGate({
                     <button
                       type="submit"
                       disabled={signInLoading}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-palm px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-ivory shadow-md transition-colors hover:bg-palm-light disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-coral-500 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-md transition-colors hover:bg-coral-600 disabled:opacity-60"
                     >
                       {signInLoading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Lock className="h-3.5 w-3.5 text-gold-light" />
+                        <Lock className="h-3.5 w-3.5 text-white/90" />
                       )}
                       {t('Enter Wedding Website', 'Entrar al Sitio')}
                     </button>
@@ -464,12 +476,12 @@ export function PrivateGate({
                     <button
                       type="submit"
                       disabled={verifying}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-palm px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-ivory shadow-md transition-colors hover:bg-palm-light disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-coral-500 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-md transition-colors hover:bg-coral-600 disabled:opacity-60"
                     >
                       {verifying ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <KeyRound className="h-3.5 w-3.5 text-gold-light" />
+                        <KeyRound className="h-3.5 w-3.5 text-white/90" />
                       )}
                       {t('Verify Invitation', 'Verificar Invitación')}
                       {!verifying && <ArrowRight className="h-3.5 w-3.5" />}
@@ -616,7 +628,7 @@ export function PrivateGate({
                     <button
                       type="submit"
                       disabled={registering}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-palm px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-ivory shadow-md transition-colors hover:bg-palm-light disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-coral-500 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-white shadow-md transition-colors hover:bg-coral-600 disabled:opacity-60"
                     >
                       {registering && <Loader2 className="h-4 w-4 animate-spin" />}
                       {t('Create Account & Enter', 'Crear Cuenta y Entrar')}

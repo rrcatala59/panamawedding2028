@@ -12,12 +12,15 @@
 
 ## Visual design & UX direction
 
+- **Color Palette (Option E — Pacific Sunset Beach):** Sunlit shell ivory (`#FFFDF9`), sunlit dune (`#FDF3E7`), coastal ocean blue (`#1D6FA5` / `palm` / `ocean-500`), bright sky ocean (`#3A9AD9`), sunset peach-coral CTAs (`#F06A4E` / `coral-500`), beach gold accents (`#F2B138` / `gold`), coastal navy ink (`#14324A`), and `.bg-pacific-sunset` gradient (`#1D6FA5 → #3A9AD9 → #F06A4E`) for feature banners.
+- **Typography:** `Playfair Display` (editorial serif for headings) paired with `Plus Jakarta Sans` (body).
+- **Guest Blog layout (ExpatLifePhilippines style):** Editorial magazine layout with category filter pills + keyword search, wide 2-column featured spotlight card, 3-column photo card grid (with cover image fallback per category), popup `BlogComposerModal` (multi-photo create + edit), dedicated full story reading page (`#blog/<postId>`) with replies & `♥ Love` / `👍 Helpful` reactions (`wedding_blog_reactions`).
 - **Password fields:** every password input site-wide uses a shared reusable show/hide field component with an eye toggle, applied to guest sign-in, guest create/confirm password, admin portal sign-in, add-admin initial password, "set any admin password" (master), and "change my password".
 
 ## Decisions, constraints & rationale
 
 - Stack: Vite + React + TypeScript + Tailwind SPA, deployed via Cloudflare Pages, backed by the **shared Supabase project `expatlifepanama`**.
-- **CRITICAL SCHEMA RULE:** Every table, index, function, and RLS policy MUST use the `wedding_` prefix (e.g. `wedding_admins`, `wedding_posts`, `wedding_events`, `wedding_photos`, `wedding_households`, `wedding_guests` with `auth_user_id`, `wedding_rsvps`, `wedding_registry_items`, `wedding_site_banner`, `wedding_blog_posts`, `wedding_blog_comments`, plus pending-registrations tracking). **NEVER** create unprefixed tables.
+- **CRITICAL SCHEMA RULE:** Every table, index, function, and RLS policy MUST use the `wedding_` prefix (e.g. `wedding_admins`, `wedding_posts`, `wedding_events`, `wedding_photos`, `wedding_households`, `wedding_guests` with `auth_user_id`, `wedding_rsvps`, `wedding_registry_items`, `wedding_site_banner`, `wedding_blog_posts`, `wedding_blog_comments`, `wedding_blog_reactions`, plus pending-registrations tracking). **NEVER** create unprefixed tables.
 - **Admin hierarchy:** Master admin is **Robert Catala** (rcatala@me.com). Database-level enforcement blocks non-master admins from ever editing, disabling, or deleting the master admin.
 - **Real admin emails:** Allison Catala uses **allison.catala@gmail.com** (registered admin). Placeholder `allison.catala@example.com` entry should be deleted. Ryan Daly still on placeholder `ryan.daly@example.com` until his real email creates his account.
 - **Idempotent admin registration:** Adding an admin whose email already exists refreshes their details instead of erroring (retry-safe). Master admin can never be demoted or modified this way.

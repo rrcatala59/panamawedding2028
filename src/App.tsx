@@ -18,6 +18,7 @@ import { TravelSection } from './components/TravelSection';
 import { RegistrySection } from './components/RegistrySection';
 import { GallerySection } from './components/GallerySection';
 import { GuestBlogSection } from './components/GuestBlogSection';
+import { BlogPostDetailPage } from './components/BlogPostDetailPage';
 import { UpdatesSection } from './components/UpdatesSection';
 import { PanamaGuideSection } from './components/PanamaGuideSection';
 import { DestinationDetailPage } from './components/DestinationDetailPage';
@@ -41,6 +42,13 @@ function parseDiscoverSlug(hash: string): string | null {
   if (!hash.startsWith(prefix)) return null;
   const slug = decodeURIComponent(hash.slice(prefix.length)).trim();
   return slug || null;
+}
+
+function parseBlogPostId(hash: string): string | null {
+  const prefix = '#blog/';
+  if (!hash.startsWith(prefix)) return null;
+  const id = decodeURIComponent(hash.slice(prefix.length)).trim();
+  return id || null;
 }
 
 export function App() {
@@ -161,11 +169,26 @@ export function App() {
     }, 50);
   };
 
+  const openBlogPost = (postId: string) => {
+    const nextHash = `#blog/${encodeURIComponent(postId)}`;
+    window.location.hash = nextHash;
+    setHash(nextHash);
+    window.scrollTo({ top: 0 });
+  };
+
+  const exitBlogPost = () => {
+    window.location.hash = '#blog';
+    setHash('#blog');
+    window.setTimeout(() => {
+      document.getElementById('blog')?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  };
+
   // 1. Loading state while checking auth session
   if (authChecking) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-palm px-6 text-center text-ivory">
-        <p className="font-serif text-3xl tracking-[0.18em] text-ivory">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-pacific-sunset px-6 text-center text-white">
+        <p className="font-serif text-3xl font-bold tracking-[0.18em] text-white">
           {WEDDING_CONFIG.monogram}
         </p>
         <Loader2 className="mt-5 h-6 w-6 animate-spin text-gold-light" />
@@ -208,6 +231,21 @@ export function App() {
     );
   }
 
+  // 4b. Full Guest Blog Story Page (`#blog/<postId>`)
+  const activeBlogPostId = parseBlogPostId(hash);
+  if (activeBlogPostId) {
+    return (
+      <BlogPostDetailPage
+        postId={activeBlogPostId}
+        lang={lang}
+        member={member}
+        onToggleLang={handleToggleLang}
+        onOpenPost={openBlogPost}
+        onBack={exitBlogPost}
+      />
+    );
+  }
+
   // 5. Full Authenticated Wedding Website
   return (
     <div className="min-h-screen bg-ivory text-ink">
@@ -225,7 +263,11 @@ export function App() {
         <TravelSection lang={lang} />
         <RegistrySection lang={lang} />
         <GallerySection lang={lang} />
-        <GuestBlogSection lang={lang} member={member} />
+        <GuestBlogSection
+          lang={lang}
+          member={member}
+          onOpenPost={openBlogPost}
+        />
         <UpdatesSection lang={lang} />
         <PanamaGuideSection
           lang={lang}

@@ -82,7 +82,7 @@ export function DestinationDetailPage({
       </header>
 
       {/* Editorial Hero Banner */}
-      <section className="bg-palm py-16 text-ivory sm:py-20">
+      <section className="bg-pacific-sunset py-16 text-white sm:py-20">
         <div className="mx-auto max-w-5xl px-6">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-light">
             {destination.category[lang]}
@@ -266,7 +266,7 @@ export function DestinationDetailPage({
         </section>
 
         {/* Getting There + Open in Maps CTA */}
-        <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-palm p-8 text-ivory sm:flex-row sm:items-center sm:p-10">
+        <section className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-pacific-sunset p-8 text-white shadow-lift sm:flex-row sm:items-center sm:p-10">
           <div className="max-w-2xl">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold-light">
               <Navigation className="h-4 w-4" />

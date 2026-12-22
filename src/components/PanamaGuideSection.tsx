@@ -14,7 +14,7 @@ export function PanamaGuideSection({
   return (
     <section id="panama" className="bg-sand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="overflow-hidden rounded-3xl bg-palm text-ivory shadow-xl">
+        <div className="overflow-hidden rounded-3xl bg-pacific-sunset text-white shadow-lift">
           <div className="grid lg:grid-cols-12">
             <div className="relative min-h-[280px] lg:col-span-6">
               <img
@@ -22,18 +22,18 @@ export function PanamaGuideSection({
                 alt="Golden hour along Panama's palm-fringed tropical coastline"
                 className="absolute inset-0 h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-palm/60 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-palm/40" />
+              <div className="absolute inset-0 bg-gradient-to-t from-ocean-700/50 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-ocean-500/35" />
             </div>
 
             <div className="flex flex-col justify-center p-8 sm:p-12 lg:col-span-6">
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-light">
                 {UI_COPY.panama.eyebrow[lang]}
               </p>
-              <h2 className="mt-3 font-serif text-4xl font-normal text-ivory sm:text-5xl">
+              <h2 className="mt-3 font-serif text-4xl font-bold text-white sm:text-5xl">
                 {UI_COPY.panama.heading[lang]}
               </h2>
-              <div className="my-6 h-px w-20 bg-gold/60" />
-              <p className="text-base leading-relaxed text-ivory/85">
+              <div className="my-6 h-px w-20 bg-gold-light/80" />
+              <p className="text-base leading-relaxed text-white/90">
                 {UI_COPY.panama.intro[lang]}
               </p>
               <p className="mt-4 text-xs uppercase tracking-[0.18em] text-gold-light/90">

@@ -240,3 +240,70 @@ export async function deleteBlogComment(commentId: string): Promise<void> {
     .eq('id', commentId);
   if (error) throw new Error(error.message);
 }
+
+// ----------------------------------------------------------------------------
+// Reactions & editorial magazine display helpers
+// ----------------------------------------------------------------------------
+
+export type BlogEmoji = 'heart' | 'thumbs_up';
+
+export interface BlogReactionRow {
+  id: string;
+  post_id: string | null;
+  comment_id: string | null;
+  user_id: string;
+  emoji: BlogEmoji;
+}
+
+export async function fetchBlogReactions(): Promise<BlogReactionRow[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('wedding_blog_reactions')
+    .select('id, post_id, comment_id, user_id, emoji');
+
+  if (error) {
+    // Gracefully return empty if migration 010 hasn't been applied yet
+    return [];
+  }
+  return (data ?? []) as BlogReactionRow[];
+}
+
+export async function toggleBlogReaction(input: {
+  postId?: string;
+  commentId?: string;
+  emoji: BlogEmoji;
+}): Promise<{ active: boolean; unavailable?: boolean }> {
+  const client = getSupabaseClient();
+  const { data, error } = await client.rpc('wedding_toggle_blog_reaction', {
+    p_post_id: input.postId ?? null,
+    p_comment_id: input.commentId ?? null,
+    p_emoji: input.emoji,
+  });
+
+  if (error) {
+    return { active: false, unavailable: true };
+  }
+  return { active: Boolean((data as { active?: boolean } | null)?.active) };
+}
+
+export function estimateReadingMinutes(body: string): number {
+  const words = body.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
+
+const CATEGORY_FALLBACK_COVER: Record<BlogCategory, string> = {
+  story: '/images/hero-panama.jpg',
+  photo: '/images/panama-coast.jpg',
+  anecdote: '/images/casco-courtyard.jpg',
+  tip: '/images/panama-coast.jpg',
+  question: '/images/casco-courtyard.jpg',
+};
+
+export function getPostCoverUrl(post: BlogPostRow): string {
+  return (
+    post.photos[0]?.photo_url ||
+    post.photo_url ||
+    CATEGORY_FALLBACK_COVER[post.category] ||
+    '/images/hero-panama.jpg'
+  );
+}

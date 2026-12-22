@@ -87,10 +87,10 @@ export function ScheduleSection({ lang }: ScheduleSectionProps) {
               return (
                 <article
                   key={event.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-8 transition-shadow hover:shadow-lg ${
+                  className={`flex flex-col justify-between rounded-2xl border p-8 transition-all ${
                     featured
-                      ? 'border-palm/20 bg-palm text-ivory shadow-xl'
-                      : 'border-sand-dark bg-ivory text-ink'
+                      ? 'border-transparent bg-pacific-sunset text-white shadow-lift'
+                      : 'border-sand-dark bg-white text-ink shadow-card hover:shadow-lift'
                   }`}
                 >
                   <div>

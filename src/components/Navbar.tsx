@@ -40,7 +40,7 @@ export function Navbar({
       className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
         scrolled || mobileOpen
           ? 'bg-ivory/95 text-ink shadow-sm backdrop-blur-md border-b border-sand-dark/60'
-          : 'bg-gradient-to-b from-palm/70 via-palm/30 to-transparent text-ivory'
+          : 'bg-gradient-to-b from-ocean-700/65 via-ocean-500/30 to-transparent text-white'
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -80,11 +80,7 @@ export function Navbar({
 
           <a
             href="#rsvp"
-            className={`rounded-full px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-all ${
-              scrolled
-                ? 'bg-palm text-ivory hover:bg-palm-light'
-                : 'bg-ivory text-palm hover:bg-sand'
-            }`}
+            className="rounded-full bg-coral-500 px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm transition-all hover:bg-coral-600"
           >
             {UI_COPY.nav.rsvp[lang]}
           </a>

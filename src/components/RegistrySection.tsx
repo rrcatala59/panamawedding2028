@@ -45,22 +45,22 @@ export function RegistrySection({ lang }: RegistrySectionProps) {
           </p>
         </div>
 
-        <div className="mt-14 rounded-3xl bg-palm p-8 text-ivory shadow-xl sm:p-12">
+        <div className="mt-14 rounded-3xl bg-pacific-sunset p-8 text-white shadow-lift sm:p-12">
           <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-            <div className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-ivory/10">
+            <div className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/15">
               <Plane className="h-8 w-8 text-gold-light" />
             </div>
             <div className="flex-1">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-light">
                 {t('Honeymoon Fund', 'Fondo de Luna de Miel')}
               </p>
-              <h3 className="mt-2 font-serif text-3xl leading-snug">
+              <h3 className="mt-2 font-serif text-3xl font-bold leading-snug">
                 {t(
                   'Help us island-hop the San Blas archipelago',
                   'Ayúdanos a recorrer el archipiélago de San Blas'
                 )}
               </h3>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ivory/80">
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/90">
                 {t(
                   'Rather than traditional gifts, we are saving for a week of sailing, snorkeling, and exploring the San Blas islands and Boquete highlands after the wedding.',
                   'En lugar de regalos tradicionales, estamos ahorrando para una semana de vela, snorkel y montañas en San Blas y Boquete después de la boda.'
@@ -71,9 +71,9 @@ export function RegistrySection({ lang }: RegistrySectionProps) {
               href="https://www.honeyfund.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-ivory px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-palm transition-colors hover:bg-sand"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-ink shadow-md transition-colors hover:bg-sand"
             >
-              <Heart className="h-4 w-4 text-terracotta" />
+              <Heart className="h-4 w-4 text-coral-500" />
               {t('Contribute', 'Contribuir')}
             </a>
           </div>
@@ -114,7 +114,7 @@ export function RegistrySection({ lang }: RegistrySectionProps) {
                   href={item.external_url ?? '#registry'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex flex-col justify-between rounded-2xl border border-sand-dark bg-white/75 p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className="group flex flex-col justify-between rounded-2xl border border-sand-dark bg-white p-6 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-lift"
                 >
                   <div>
                     <span className="rounded-full bg-palm/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-palm">

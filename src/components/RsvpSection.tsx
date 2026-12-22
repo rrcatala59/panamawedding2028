@@ -160,17 +160,17 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
   const t = (en: string, es: string) => (lang === 'en' ? en : es);
 
   return (
-    <section id="rsvp" className="bg-palm py-24 text-ivory sm:py-32">
+    <section id="rsvp" className="border-t-4 border-coral-400/60 bg-sand py-24 text-ink sm:py-32">
       <div className="mx-auto max-w-4xl px-6">
         <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-light">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-coral-600">
             {UI_COPY.rsvp.eyebrow[lang]}
           </p>
-          <h2 className="mt-3 font-serif text-4xl font-normal text-ivory sm:text-5xl">
+          <h2 className="mt-3 font-serif text-4xl font-bold text-ink sm:text-5xl">
             {UI_COPY.rsvp.heading[lang]}
           </h2>
           <div className="mx-auto my-6 h-px w-28 hairline-gold" />
-          <p className="mx-auto max-w-xl text-base leading-relaxed text-ivory/80">
+          <p className="mx-auto max-w-xl text-base leading-relaxed text-stone">
             {t(
               'Enter your first and last name to find your household, then reply for each member and each wedding event.',
               'Ingresa tu nombre y apellido para encontrar tu hogar, y responde para cada miembro y evento.'
@@ -178,7 +178,7 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
           </p>
         </div>
 
-        <div className="mt-12 rounded-3xl bg-ivory p-7 text-ink shadow-2xl sm:p-11">
+        <div className="mt-12 rounded-3xl border border-sand-dark bg-white p-7 text-ink shadow-lift sm:p-11">
           {!selected ? (
             <>
               <form onSubmit={handleSearch} className="space-y-5">
@@ -228,7 +228,7 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
                 <button
                   type="submit"
                   disabled={searching}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-palm px-8 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-ivory shadow-md transition-colors hover:bg-palm-light disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-coral-500 px-8 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-white shadow-md transition-colors hover:bg-coral-600 disabled:opacity-60"
                 >
                   {searching ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -435,12 +435,12 @@ export function RsvpSection({ lang }: RsvpSectionProps) {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-full bg-palm px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-ivory shadow-md transition-colors hover:bg-palm-light disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full bg-coral-500 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-md transition-colors hover:bg-coral-600 disabled:opacity-60"
                 >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Heart className="h-4 w-4 text-gold-light" />
+                    <Heart className="h-4 w-4 text-white/90" />
                   )}
                   {t('Save RSVPs', 'Guardar Confirmaciones')}
                 </button>

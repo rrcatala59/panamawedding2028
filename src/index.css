@@ -12,7 +12,7 @@
   h2,
   h3,
   .font-display {
-    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 }
 
@@ -20,7 +20,17 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(184, 147, 90, 0.55) 50%,
+    rgba(242, 177, 56, 0.7) 50%,
     transparent 100%
   );
+}
+
+.bg-pacific-sunset {
+  background: linear-gradient(135deg, #1D6FA5 0%, #3A9AD9 52%, #F06A4E 100%);
+}
+
+@layer components {
+  .card-elevated {
+    @apply rounded-2xl border border-sand-dark/80 bg-white shadow-card transition-all duration-300;
+  }
 }

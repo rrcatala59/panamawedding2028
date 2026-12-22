@@ -44,14 +44,14 @@ export function Hero({ lang }: HeroProps) {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-palm text-ivory"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ocean-700 text-white"
     >
       <img
         src="/images/hero-panama.jpg"
         alt="Sunset wedding terrace overlooking the ocean in Casco Viejo, Panama"
         className="absolute inset-0 h-full w-full object-cover object-center scale-[1.01]"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-palm/65 via-palm/45 to-palm/85" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ocean-700/60 via-ocean-500/35 to-ocean-700/75" />
 
       <div className="relative z-10 mx-auto max-w-4xl px-6 pb-16 pt-28 text-center">
         <p className="mb-5 text-xs font-medium uppercase tracking-[0.28em] text-gold-light">
@@ -83,9 +83,9 @@ export function Hero({ lang }: HeroProps) {
           {countdownItems.map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-ivory/20 bg-palm/45 px-2 py-4 backdrop-blur-sm"
+              className="rounded-xl border border-white/30 bg-ocean-700/40 px-2 py-4 backdrop-blur-md"
             >
-              <div className="font-serif text-3xl font-medium text-ivory sm:text-4xl">
+              <div className="font-serif text-3xl font-bold text-white sm:text-4xl">
                 {String(item.value).padStart(2, '0')}
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-gold-light sm:text-[11px]">
@@ -98,13 +98,13 @@ export function Hero({ lang }: HeroProps) {
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <a
             href="#rsvp"
-            className="w-full rounded-full bg-ivory px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-palm shadow-lg transition-all hover:bg-sand sm:w-auto"
+            className="w-full rounded-full bg-coral-500 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-lg transition-all hover:bg-coral-600 sm:w-auto"
           >
             {UI_COPY.hero.ctaPrimary[lang]}
           </a>
           <a
             href="#weekend"
-            className="w-full rounded-full border border-ivory/50 bg-palm/25 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-ivory backdrop-blur-sm transition-all hover:border-ivory hover:bg-ivory/15 sm:w-auto"
+            className="w-full rounded-full border border-white/60 bg-white/15 px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm transition-all hover:border-white hover:bg-white/25 sm:w-auto"
           >
             {UI_COPY.hero.ctaSecondary[lang]}
           </a>

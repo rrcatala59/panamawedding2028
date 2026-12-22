@@ -10,7 +10,7 @@ interface FooterProps {
 
 export function Footer({ lang, isAdmin, onOpenAdmin, onSignOut }: FooterProps) {
   return (
-    <footer className="border-t border-ivory/10 bg-[#132B1F] py-14 text-ivory/80">
+    <footer className="border-t border-white/10 bg-[#14324A] py-14 text-ivory/85">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 text-center sm:flex-row sm:text-left">
         <div>
           <p className="font-serif text-2xl tracking-[0.16em] text-ivory">
