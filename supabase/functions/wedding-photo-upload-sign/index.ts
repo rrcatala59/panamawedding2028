@@ -155,6 +155,16 @@ Deno.serve(async (req: Request) => {
           500
         );
       }
+      // R2 Secret Access Keys are exactly 64 hex characters.
+      if (!/^[a-f0-9]{64}$/i.test(r2SecretAccessKeyU.trim())) {
+        return jsonResponse(
+          req,
+          {
+            error: `The R2_SECRET_ACCESS_KEY secret is invalid (length ${r2SecretAccessKeyU.trim().length}). It must be the 64-character Secret Access Key that pairs with the Access Key ID.`,
+          },
+          500
+        );
+      }
       // R2 Access Key IDs are exactly 32 hex characters. A different length
       // means the wrong value was pasted (e.g. the secret key or another token).
       if (!/^[a-f0-9]{32}$/i.test(r2AccessKeyIdU.trim())) {
@@ -210,9 +220,13 @@ Deno.serve(async (req: Request) => {
       });
       if (!putRes.ok) {
         const detail = await putRes.text().catch(() => '');
+        const hint =
+          putRes.status === 403
+            ? ` R2 rejected the credentials. Check in Bolt → database icon → Secrets: (1) R2_SECRET_ACCESS_KEY is the 64-character Secret Access Key that pairs with the 32-character Access Key ID from the SAME Cloudflare R2 token; (2) R2_ACCOUNT_ID is your Cloudflare Account ID (dash.cloudflare.com, right side of the R2 page); (3) that R2 token has Object Read & Write permission on the "${r2Bucket}" bucket.`
+            : '';
         return jsonResponse(
           req,
-          { error: `R2 upload failed (${putRes.status}). ${detail.slice(0, 200)}` },
+          { error: `R2 upload failed (${putRes.status}). ${detail.slice(0, 200)}${hint}` },
           502
         );
       }
