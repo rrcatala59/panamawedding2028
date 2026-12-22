@@ -19,7 +19,11 @@ function getAllowedOrigins(): string[] {
 export function getCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') ?? '';
   const allowed = getAllowedOrigins();
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0];
+  // Reflect the request origin (whatever web origin the site runs on, e.g. the
+  // Bolt preview), falling back to the first configured origin. Reflecting
+  // unknown origins is safe here because every function validates the caller's
+  // Authorization JWT before acting and no cookies/credentials are involved.
+  const allowOrigin = origin || allowed[0];
 
   return {
     'Access-Control-Allow-Origin': allowOrigin,

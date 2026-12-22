@@ -23,6 +23,7 @@ export interface GuestRow {
   last_name: string;
   email: string | null;
   is_plus_one: boolean;
+  approved: boolean;
   created_at?: string;
 }
 
@@ -95,6 +96,7 @@ interface RawWeddingGuestRow {
   last_name: string | null;
   email: string | null;
   is_plus_one: boolean | null;
+  approved: boolean | null;
   registered_at: string | null;
 }
 
@@ -135,6 +137,7 @@ function mapGuestRow(row: RawWeddingGuestRow): GuestRow {
     last_name: row.last_name ?? fallbackLast,
     email: row.email ?? null,
     is_plus_one: Boolean(row.is_plus_one),
+    approved: row.approved ?? true,
     created_at: row.registered_at ?? undefined,
   };
 }
@@ -269,6 +272,7 @@ export async function findHouseholdsByName(
       last_name: g.last_name,
       email: null,
       is_plus_one: Boolean(g.is_plus_one),
+      approved: true,
     })),
     rsvps: (entry.rsvps ?? []).map((r) => ({
       id: r.id,
@@ -339,7 +343,7 @@ export async function fetchAdminRsvpData(): Promise<{
     supabase
       .from('wedding_guests')
       .select(
-        'id, household_id, full_name, first_name, last_name, email, is_plus_one, registered_at'
+        'id, household_id, full_name, first_name, last_name, email, is_plus_one, approved, registered_at'
       )
       .order('registered_at', { ascending: true }),
     supabase

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Download, Loader2, Plus, Trash2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import {
   deleteGuest,
   deleteHousehold,
@@ -68,6 +69,55 @@ export function HouseholdsAdmin({ onError, onStatus }: HouseholdsAdminProps) {
     }
     return map;
   }, [data]);
+
+  const approvedGuestCount = useMemo(
+    () => (data?.guests ?? []).filter((g) => g.approved).length,
+    [data]
+  );
+
+  const handleExportApprovedXlsx = () => {
+    if (!data) return;
+    const approvedGuests = data.guests.filter((g) => g.approved);
+    if (approvedGuests.length === 0) {
+      onError('No approved guests to export yet.');
+      return;
+    }
+
+    const rsvpByGuestEvent = new Map(
+      data.rsvps.map((r) => [`${r.guest_id}:${r.event_id}`, r])
+    );
+
+    const rows = approvedGuests.map((guest) => {
+      const household = data.households.find((h) => h.id === guest.household_id);
+      const guestRsvps = data.rsvps.filter((r) => r.guest_id === guest.id);
+      const attendingEvents = data.events
+        .filter((ev) => rsvpByGuestEvent.get(`${guest.id}:${ev.id}`)?.status === 'attending')
+        .map((ev) => ev.title);
+      return {
+        Household: household?.household_name ?? '',
+        'First Name': guest.first_name,
+        'Last Name': guest.last_name,
+        Email: guest.email ?? '',
+        'Plus One': guest.is_plus_one ? 'Yes' : 'No',
+        'Events Attending': attendingEvents.join(', '),
+        'Meal Choice':
+          guestRsvps.find((r) => r.meal_choice)?.meal_choice ?? '',
+        'Dietary Restrictions':
+          guestRsvps.find((r) => r.dietary_restrictions)?.dietary_restrictions ?? '',
+        'Song Request':
+          guestRsvps.find((r) => r.song_request)?.song_request ?? '',
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet['!cols'] = [
+      { wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 28 }, { wch: 10 },
+      { wch: 48 }, { wch: 30 }, { wch: 28 }, { wch: 24 },
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Approved Guests');
+    XLSX.writeFile(workbook, 'approved-guest-list.xlsx');
+  };
 
   const handleAddHousehold = async () => {
     if (!hhName.trim()) return;
@@ -212,6 +262,23 @@ export function HouseholdsAdmin({ onError, onStatus }: HouseholdsAdminProps) {
             Save Household
           </button>
         </form>
+
+        <div className="flex flex-col justify-center rounded-2xl border border-sand-dark bg-white p-6">
+          <h2 className="font-serif text-2xl text-palm">Export Guest List</h2>
+          <p className="mt-1 text-sm text-stone">
+            Download every approved guest ({approvedGuestCount}) with their
+            household, RSVPs, and meal choices as an Excel spreadsheet.
+          </p>
+          <button
+            type="button"
+            onClick={handleExportApprovedXlsx}
+            disabled={approvedGuestCount === 0}
+            className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-palm px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory hover:bg-palm-light disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Approved Guests (XLSX)
+          </button>
+        </div>
 
         <form
           onSubmit={(e) => {
