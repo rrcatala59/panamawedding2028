@@ -137,8 +137,17 @@ Deno.serve(async (req: Request) => {
     // Used when the browser cannot PUT directly to R2 (bucket CORS policy).
     if (step === 'upload') {
       const r2AccountIdU = Deno.env.get('R2_ACCOUNT_ID');
-      const r2AccessKeyIdU = Deno.env.get('R2_ACCESS_KEY_ID');
-      const r2SecretAccessKeyU = Deno.env.get('R2_SECRET_ACCESS_KEY');
+      // Prefer whichever secret actually holds a 32-char R2 Access Key ID,
+      // guarding against a value pasted into the wrong-named secret.
+      const r2Candidates = [
+        Deno.env.get('R2_ACCESS_KEY_ID'),
+        Deno.env.get('R2_ACCESS_KEY'),
+      ].filter((v): v is string => Boolean(v));
+      const r2AccessKeyIdU =
+        r2Candidates.find((v) => /^[a-f0-9]{32}$/i.test(v.trim())) ??
+        r2Candidates[0] ??
+        '';
+      const r2SecretAccessKeyU = Deno.env.get('R2_SECRET_ACCESS_KEY') ?? '';
       if (!r2AccountIdU || !r2AccessKeyIdU || !r2SecretAccessKeyU) {
         return jsonResponse(
           req,
@@ -148,11 +157,11 @@ Deno.serve(async (req: Request) => {
       }
       // R2 Access Key IDs are exactly 32 hex characters. A different length
       // means the wrong value was pasted (e.g. the secret key or another token).
-      if (!/^[a-f0-9]{32}$/i.test(r2AccessKeyIdU)) {
+      if (!/^[a-f0-9]{32}$/i.test(r2AccessKeyIdU.trim())) {
         return jsonResponse(
           req,
           {
-            error: `R2_ACCESS_KEY_ID is invalid (length ${r2AccessKeyIdU.length}). It must be the 32-character Access Key ID from a Cloudflare R2 API token — not the Secret Access Key.`,
+            error: `The R2 Access Key ID secret is invalid (length ${r2AccessKeyIdU.trim().length}). It must be the 32-character Access Key ID from a Cloudflare R2 API token — not the Secret Access Key. Update the secret named R2_ACCESS_KEY_ID.`,
           },
           500
         );
@@ -294,7 +303,14 @@ Deno.serve(async (req: Request) => {
     }
 
     const r2AccountId = Deno.env.get('R2_ACCOUNT_ID');
-    const r2AccessKeyId = Deno.env.get('R2_ACCESS_KEY_ID');
+    const r2AccessKeyIdCandidates = [
+      Deno.env.get('R2_ACCESS_KEY_ID'),
+      Deno.env.get('R2_ACCESS_KEY'),
+    ].filter((v): v is string => Boolean(v));
+    const r2AccessKeyId =
+      r2AccessKeyIdCandidates.find((v) => /^[a-f0-9]{32}$/i.test(v.trim())) ??
+      r2AccessKeyIdCandidates[0] ??
+      '';
     const r2SecretAccessKey = Deno.env.get('R2_SECRET_ACCESS_KEY');
 
     if (!r2AccountId || !r2AccessKeyId || !r2SecretAccessKey) {
