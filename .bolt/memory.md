@@ -12,13 +12,16 @@
 
 ## Visual design & UX direction
 
-- **Password fields:** every password input site-wide uses a shared reusable show/hide field component with an eye toggle. Fields toggle independently (e.g. password + confirm on registration can be revealed separately to verify a match). Applied to: guest sign-in, guest create/confirm password, admin portal sign-in, add-admin initial password, "set any admin password" (master), and "change my password" (other admins).
+- **Password fields:** every password input site-wide uses a shared reusable show/hide field component with an eye toggle. Fields toggle independently (e.g. password + confirm on registration can be revealed separately). Applied to: guest sign-in, guest create/confirm password, admin portal sign-in, add-admin initial password, "set any admin password" (master), and "change my password" (other admins).
 
 ## Decisions, constraints & rationale
 
 - Stack: Vite + React + TypeScript + Tailwind SPA, deployed via Cloudflare Pages, backed by the **shared Supabase project `expatlifepanama`**.
 - **CRITICAL SCHEMA RULE:** Every database table, index, function, and RLS policy MUST use the `wedding_` prefix (e.g. `wedding_admins`, `wedding_posts`, `wedding_events`, `wedding_photos`, `wedding_households`, `wedding_guests` with `auth_user_id`, `wedding_rsvps`, `wedding_registry_items`, `wedding_site_banner`, `wedding_blog_posts`, `wedding_blog_comments`, plus pending-registrations tracking). **NEVER** create unprefixed tables.
-- **Admin hierarchy:** Master admin is **Robert Catala** (rcatala@me.com). Allison Catala and Ryan Daly are admins too (placeholder emails `allison.catala@example.com` / `ryan.daly@example.com` until real ones provided). Database-level enforcement blocks non-master admins from ever editing, disabling, or deleting the master admin.
+- **Admin hierarchy:** Master admin is **Robert Catala** (rcatala@me.com). Database-level enforcement blocks non-master admins from ever editing, disabling, or deleting the master admin.
+- **Real admin emails:** Allison Catala now uses **allison.catala@gmail.com** (account created and registered as admin). Placeholder `allison.catala@example.com` entry should be deleted. Ryan Daly still has placeholder `ryan.daly@example.com` until his real email is used to create his account.
+- **Idempotent admin registration:** Adding an admin whose email already exists no longer errors — the panel refreshes their details instead (retry-safe; fixed after a duplicate-entry conflict surfaced as "Edge Function returned a non-2xx status code"). Master admin can still never be demoted or modified this way.
+- **Harmless known noise:** sign-out may log a "session not found" message when a session already expired — benign, no user impact.
 - **RLS & Security:**
   - All wedding content tables require `public.wedding_is_registered_member()` (authenticated wedding admin OR linked `wedding_guests.auth_user_id = auth.uid()`). Registration-approval status is enforced inside the member-access check.
   - Admin password management and account creation go through a dedicated Edge Function using shared `weddingCors`/`weddingAuth` helpers; prefer DB RPCs over duplicating logic in the function.
@@ -27,5 +30,5 @@
 
 ## Open questions & assumptions
 
-- Real emails for Allison Catala and Ryan Daly needed; master admin can fix via Admins & Passwords tab.
+- Ryan Daly's real email still needed; master admin can create his account and delete the placeholder entry via Admins & Passwords tab.
 - Exact desired behavior for rejected registrations (delete vs. keep rejected record) not yet specified.
