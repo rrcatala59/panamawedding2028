@@ -58,15 +58,15 @@ export const WEDDING_CONFIG = {
     partnerTwo: 'Ryan',
     display: 'Allison & Ryan',
   },
-  // Early 2028 dry season in Panama (UTC-5, America/Panama)
-  targetDateIso: '2028-02-19T17:00:00-05:00',
+  // Tentative wedding date (UTC-5, America/Panama) — adjust when finalized
+  targetDateIso: '2028-04-10T17:00:00-05:00',
   dateDisplay: {
-    en: 'Early 2028 · Panama City',
-    es: 'Principios de 2028 · Ciudad de Panamá',
+    en: 'April 10, 2028 · Panama City',
+    es: '10 de Abril de 2028 · Ciudad de Panamá',
   },
   weekendDisplay: {
-    en: 'Early 2028 · Providence, RI to Panama City, Panama',
-    es: 'Principios de 2028 · Providence, RI a Ciudad de Panamá',
+    en: 'April 10, 2028 · Providence, RI to Panama City, Panama',
+    es: '10 de Abril de 2028 · Providence, RI a Ciudad de Panamá',
   },
   locationDisplay: {
     en: 'Providence, RI → Panama City, Panama',
@@ -89,7 +89,7 @@ export const UI_COPY = {
     rsvp: { en: 'RSVP', es: 'Confirmar' },
   },
   hero: {
-    eyebrow: { en: 'Save the Date · Early 2028', es: 'Reserva la Fecha · Principios de 2028' },
+    eyebrow: { en: 'Save the Date · April 10, 2028', es: 'Reserva la Fecha · 10 de Abril de 2028' },
     subtitle: {
       en: 'From Providence, Rhode Island to the tropical palms and historic arches of Panama City—come celebrate our marriage where two oceans meet.',
       es: 'Desde Providence, Rhode Island hasta las palmeras tropicales y los arcos históricos de la Ciudad de Panamá: celebra nuestra boda donde se unen dos océanos.',

@@ -14,11 +14,14 @@ interface TimeRemaining {
 }
 
 function getTimeRemaining(targetIso: string): TimeRemaining {
-  const diff = Math.max(0, new Date(targetIso).getTime() - Date.now());
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
+  const totalSeconds = Math.max(
+    0,
+    Math.floor((new Date(targetIso).getTime() - Date.now()) / 1000)
+  );
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
   return { days, hours, minutes, seconds };
 }
 
@@ -35,10 +38,10 @@ export function Hero({ lang }: HeroProps) {
   }, []);
 
   const countdownItems = [
-    { value: timeLeft.days, label: UI_COPY.hero.countdown.days[lang] },
-    { value: timeLeft.hours, label: UI_COPY.hero.countdown.hours[lang] },
-    { value: timeLeft.minutes, label: UI_COPY.hero.countdown.minutes[lang] },
-    { value: timeLeft.seconds, label: UI_COPY.hero.countdown.seconds[lang] },
+    { value: String(timeLeft.days), label: UI_COPY.hero.countdown.days[lang] },
+    { value: String(timeLeft.hours).padStart(2, '0'), label: UI_COPY.hero.countdown.hours[lang] },
+    { value: String(timeLeft.minutes).padStart(2, '0'), label: UI_COPY.hero.countdown.minutes[lang] },
+    { value: String(timeLeft.seconds).padStart(2, '0'), label: UI_COPY.hero.countdown.seconds[lang] },
   ];
 
   return (
@@ -85,8 +88,8 @@ export function Hero({ lang }: HeroProps) {
               key={item.label}
               className="rounded-xl border border-white/30 bg-ocean-700/40 px-2 py-4 backdrop-blur-md"
             >
-              <div className="font-serif text-3xl font-bold text-white sm:text-4xl">
-                {String(item.value).padStart(2, '0')}
+              <div className="font-serif text-2xl font-bold tabular-nums text-white sm:text-4xl">
+                {item.value}
               </div>
               <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-gold-light sm:text-[11px]">
                 {item.label}

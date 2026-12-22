@@ -236,8 +236,22 @@ export async function sendWeddingAnnouncement(
     }
   );
 
-  if (error || !data) {
-    throw new Error(error?.message ?? 'Failed to send wedding announcement.');
+  if (error) {
+    let detail = error.message;
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const parsed = (await ctx.json()) as { error?: string };
+        if (parsed?.error) detail = parsed.error;
+      } catch {
+        // leave default error.message
+      }
+    }
+    throw new Error(detail || 'Failed to send wedding announcement.');
+  }
+
+  if (!data) {
+    throw new Error('Failed to send wedding announcement.');
   }
 
   return data;

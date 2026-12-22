@@ -104,7 +104,7 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
 
   // Event form
   const [eventTitle, setEventTitle] = useState('');
-  const [eventStartsAt, setEventStartsAt] = useState('2028-02-19T17:00');
+  const [eventStartsAt, setEventStartsAt] = useState('2028-04-10T17:00');
   const [eventLocation, setEventLocation] = useState('');
   const [eventCategory, setEventCategory] = useState('ceremony');
   const [eventDescription, setEventDescription] = useState('');
@@ -115,6 +115,8 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
   const [announceAudience, setAnnounceAudience] =
     useState<AnnouncementAudience>('test');
   const [announceSending, setAnnounceSending] = useState(false);
+  // TEMPORARY: remove once Resend email credentials are verified
+  const [testEmailSending, setTestEmailSending] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -444,6 +446,10 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
           announceAudience === 'test' ? session?.user.email ?? undefined : undefined,
       });
 
+      if (result.failedCount > 0 && result.errors?.length) {
+        setErrorBanner(result.errors.join(' | '));
+      }
+
       setStatusBanner(
         `Sent ${result.sentCount} email(s) from ${result.from}` +
           (result.failedCount > 0 ? ` (${result.failedCount} failed)` : '.')
@@ -454,6 +460,44 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
       );
     } finally {
       setAnnounceSending(false);
+    }
+  };
+
+  // TEMPORARY: remove once Resend email credentials are verified
+  const handleSendTestEmail = async () => {
+    setTestEmailSending(true);
+    setErrorBanner(null);
+    setStatusBanner(null);
+
+    try {
+      const result = await sendWeddingAnnouncement({
+        audience: 'test',
+        testEmail: 'rcatala@me.com',
+        subject: "Welcome to Allison & Ryan's Panama Wedding 2028!",
+        bodyText:
+          "Welcome to Allison & Ryan's Panama Wedding 2028!\n\nThis test email confirms that your Resend API credentials and DNS settings for updates@panamawedding2028.com are working properly.",
+      });
+
+      if (result.failedCount > 0 || result.sentCount === 0) {
+        setErrorBanner(
+          result.errors?.join(' | ') ||
+            result.message ||
+            'Email failed to send.'
+        );
+        return;
+      }
+
+      const resendId = result.batchIds?.[0];
+      setStatusBanner(
+        `Test welcome email sent to rcatala@me.com from ${result.from}` +
+          (resendId ? ` (Resend ID: ${resendId}).` : '.')
+      );
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : 'Failed to send test email.'
+      );
+    } finally {
+      setTestEmailSending(false);
     }
   };
 
@@ -611,6 +655,21 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* TEMPORARY: remove once Resend email credentials are verified */}
+            <button
+              type="button"
+              onClick={handleSendTestEmail}
+              disabled={testEmailSending}
+              title="Send a test welcome email to rcatala@me.com"
+              className="inline-flex items-center gap-1.5 rounded-full bg-coral-500 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-white shadow-sm transition-colors hover:bg-coral-600 disabled:opacity-60"
+            >
+              {testEmailSending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Mail className="h-3.5 w-3.5" />
+              )}
+              Test Email
+            </button>
             <button
               type="button"
               onClick={loadAdminData}
@@ -1187,9 +1246,35 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
 
         {/* Tab 5: Email Guests via Resend */}
         {activeTab === 'announcements' && (
+          <div className="mt-8 max-w-2xl space-y-6">
+            {/* TEMPORARY: remove once Resend email credentials are verified */}
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-coral-400/40 bg-coral-50 p-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-coral-600">
+                  Resend Credentials Check
+                </p>
+                <p className="mt-1 text-sm text-ink">
+                  Sends a welcome test email to <strong>rcatala@me.com</strong> via Resend.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSendTestEmail}
+                disabled={testEmailSending}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-coral-500 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-sm transition-colors hover:bg-coral-600 disabled:opacity-60"
+              >
+                {testEmailSending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Mail className="h-3.5 w-3.5" />
+                )}
+                Test Email
+              </button>
+            </div>
+
           <form
             onSubmit={handleSendAnnouncement}
-            className="mt-8 max-w-2xl rounded-2xl border border-sand-dark bg-white p-7"
+            className="rounded-2xl border border-sand-dark bg-white p-7"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
               Resend · updates@panamawedding2028.com
@@ -1274,6 +1359,7 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
               </button>
             </div>
           </form>
+          </div>
         )}
       </main>
     </div>
