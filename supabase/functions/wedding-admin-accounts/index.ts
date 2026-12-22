@@ -36,6 +36,7 @@ interface AdminDirectoryRow {
   full_name: string;
   role: 'master_admin' | 'admin';
   is_active: boolean;
+  auth_user_id: string | null;
 }
 
 async function getAdminDirectory(
@@ -43,7 +44,7 @@ async function getAdminDirectory(
 ): Promise<AdminDirectoryRow[]> {
   const { data, error } = await supabaseAdmin
     .from('wedding_admin_users')
-    .select('id, email, full_name, role, is_active');
+    .select('id, email, full_name, role, is_active, auth_user_id');
   if (error) throw new Error(error.message);
   return (data ?? []) as AdminDirectoryRow[];
 }
@@ -122,6 +123,7 @@ Deno.serve(async (req: Request) => {
           role,
           is_active: true,
           invited_by_email: callerEmail,
+          auth_user_id: created.user.id,
         }, { onConflict: 'email' });
 
       if (dbErr) {
@@ -158,19 +160,24 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const { data: users, error: lookupErr } =
-        await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 500 });
-      if (lookupErr) {
-        return jsonResponse(req, { error: lookupErr.message }, 500);
-      }
+      // Resolve the target Auth account without scanning the whole user
+      // directory (that scan fails on this shared project). Self password
+      // changes use the caller's own id; the master resolves other admins
+      // via the stored auth_user_id on their directory row.
+      const targetAuthUserId = changingSelf
+        ? authCheck.user.id
+        : directory.find((a) => a.email === targetEmail)?.auth_user_id ?? null;
 
-      const target = users.users.find((u) => (u.email ?? '').toLowerCase() === targetEmail);
-      if (!target) {
-        return jsonResponse(req, { error: 'No account found with that email.' }, 404);
+      if (!targetAuthUserId) {
+        return jsonResponse(
+          req,
+          { error: 'No sign-in account found for that admin email yet. Use Add Admin to create one first.' },
+          404
+        );
       }
 
       const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(
-        target.id,
+        targetAuthUserId,
         { password: newPassword }
       );
       if (updateErr) {
@@ -199,17 +206,13 @@ Deno.serve(async (req: Request) => {
         return jsonResponse(req, { error: 'The master admin account can never be disabled.' }, 403);
       }
 
-      const { data: users, error: lookupErr } =
-        await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 500 });
-      if (lookupErr) {
-        return jsonResponse(req, { error: lookupErr.message }, 500);
-      }
-      const targetUser = users.users.find((u) => (u.email ?? '').toLowerCase() === targetEmail);
-      if (targetUser) {
-        await supabaseAdmin.auth.admin.updateUserById(targetUser.id, {
+      // Resolve by the stored directory id — no directory-wide scan.
+      const storedUserId = target.auth_user_id;
+      if (storedUserId) {
+        await supabaseAdmin.auth.admin.updateUserById(storedUserId, {
           app_metadata: { wedding_admin: false },
         });
-        await supabaseAdmin.auth.admin.signOut(targetUser.id);
+        await supabaseAdmin.auth.admin.signOut(storedUserId);
       }
 
       await supabaseAdmin
