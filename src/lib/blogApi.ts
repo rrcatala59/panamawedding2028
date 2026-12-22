@@ -1,5 +1,5 @@
 import { getSupabaseClient, supabase } from './supabase';
-import { requestSignedPhotoUpload } from './weddingApi';
+import { uploadWeddingPhoto } from './weddingApi';
 
 export type BlogCategory = 'story' | 'photo' | 'anecdote' | 'tip' | 'question';
 
@@ -12,8 +12,18 @@ export interface BlogPostRow {
   body: string;
   photo_url: string | null;
   pinned: boolean;
+  approved: boolean | null;
   created_at: string;
   updated_at: string;
+  photos: BlogPostPhotoRow[];
+}
+
+export interface BlogPostPhotoRow {
+  id: string;
+  post_id: string;
+  photo_url: string;
+  sort_order: number;
+  created_at: string;
 }
 
 export interface BlogCommentRow {
@@ -25,21 +35,41 @@ export interface BlogCommentRow {
   created_at: string;
 }
 
+const POST_COLUMNS =
+  'id, author_user_id, author_name, category, title, body, photo_url, pinned, approved, created_at, updated_at';
+
 export async function fetchBlogPosts(): Promise<BlogPostRow[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('wedding_blog_posts')
-    .select(
-      'id, author_user_id, author_name, category, title, body, photo_url, pinned, created_at, updated_at'
-    )
-    .order('pinned', { ascending: false })
-    .order('created_at', { ascending: false });
+  const [postRes, photoRes] = await Promise.all([
+    supabase
+      .from('wedding_blog_posts')
+      .select(POST_COLUMNS)
+      .order('pinned', { ascending: false })
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('wedding_blog_post_photos')
+      .select('id, post_id, photo_url, sort_order, created_at')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true }),
+  ]);
 
-  if (error) {
-    console.warn('Could not fetch wedding_blog_posts:', error.message);
+  if (postRes.error) {
+    console.warn('Could not fetch wedding_blog_posts:', postRes.error.message);
     return [];
   }
-  return (data ?? []) as BlogPostRow[];
+
+  const photoRows = (photoRes.data ?? []) as BlogPostPhotoRow[];
+  const photosByPost = new Map<string, BlogPostPhotoRow[]>();
+  for (const p of photoRows) {
+    const list = photosByPost.get(p.post_id) ?? [];
+    list.push(p);
+    photosByPost.set(p.post_id, list);
+  }
+
+  return ((postRes.data ?? []) as Omit<BlogPostRow, 'photos'>[]).map((post) => ({
+    ...post,
+    photos: photosByPost.get(post.id) ?? [],
+  }));
 }
 
 export async function fetchBlogComments(): Promise<BlogCommentRow[]> {
@@ -56,35 +86,19 @@ export async function fetchBlogComments(): Promise<BlogCommentRow[]> {
   return (data ?? []) as BlogCommentRow[];
 }
 
-export async function createBlogPost(input: {
+export interface CreateBlogPostInput {
   authorUserId: string;
   authorName: string;
   category: BlogCategory;
   title: string;
   body: string;
-  photoFile?: File | null;
-}): Promise<BlogPostRow> {
+  photoFiles?: File[];
+}
+
+export async function createBlogPost(
+  input: CreateBlogPostInput
+): Promise<BlogPostRow> {
   const client = getSupabaseClient();
-  let photoUrl: string | null = null;
-
-  if (input.photoFile) {
-    const signed = await requestSignedPhotoUpload(input.photoFile, {
-      album: 'blog',
-      caption: input.title,
-    });
-
-    const putRes = await fetch(signed.uploadUrl, {
-      method: signed.method,
-      headers: signed.headers,
-      body: input.photoFile,
-    });
-
-    if (!putRes.ok) {
-      throw new Error(`Photo upload failed (${putRes.status}).`);
-    }
-
-    photoUrl = signed.publicUrl;
-  }
 
   const { data, error } = await client
     .from('wedding_blog_posts')
@@ -94,18 +108,76 @@ export async function createBlogPost(input: {
       category: input.category,
       title: input.title.trim(),
       body: input.body.trim(),
-      photo_url: photoUrl,
     })
-    .select(
-      'id, author_user_id, author_name, category, title, body, photo_url, pinned, created_at, updated_at'
-    )
+    .select(POST_COLUMNS)
     .single();
 
   if (error || !data) {
     throw new Error(error?.message ?? 'Could not publish blog post.');
   }
 
-  return data as BlogPostRow;
+  const post = data as Omit<BlogPostRow, 'photos'>;
+
+  const photos = await uploadPostPhotos(post.id, input.title, input.photoFiles);
+
+  return { ...post, photos };
+}
+
+/** Uploads each file server-side (browser → Edge Function → R2) and records gallery rows. */
+export async function uploadPostPhotos(
+  postId: string,
+  caption: string,
+  files?: File[] | null
+): Promise<BlogPostPhotoRow[]> {
+  if (!files || files.length === 0) return [];
+
+  const uploaded: BlogPostPhotoRow[] = [];
+  for (let i = 0; i < files.length; i++) {
+    const photo = await uploadWeddingPhoto(files[i], {
+      album: 'blog',
+      caption: files.length > 1 ? `${caption} (${i + 1}/${files.length})` : caption,
+    });
+
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from('wedding_blog_post_photos')
+      .insert({
+        post_id: postId,
+        photo_url: photo.public_url,
+        object_key: photo.object_key,
+        sort_order: i,
+      })
+      .select('id, post_id, photo_url, sort_order, created_at')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Could not save a photo to the post.');
+    }
+    uploaded.push(data as BlogPostPhotoRow);
+  }
+
+  return uploaded;
+}
+
+export async function updateBlogPost(
+  postId: string,
+  updates: { title?: string; body?: string; category?: BlogCategory }
+): Promise<void> {
+  const client = getSupabaseClient();
+  const { error } = await client
+    .from('wedding_blog_posts')
+    .update(updates)
+    .eq('id', postId);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteBlogPhoto(photoId: string): Promise<void> {
+  const client = getSupabaseClient();
+  const { error } = await client
+    .from('wedding_blog_post_photos')
+    .delete()
+    .eq('id', photoId);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteBlogPost(postId: string): Promise<void> {

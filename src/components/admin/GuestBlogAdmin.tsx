@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Loader2, RefreshCw, X } from 'lucide-react';
+import { Check, Loader2, PenLine, RefreshCw, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { setBlogPostApproval } from '../../lib/adminApi';
+import {
+  BlogPostPhotoRow,
+  deleteBlogPhoto,
+  deleteBlogPost,
+  updateBlogPost,
+} from '../../lib/blogApi';
 
 interface GuestBlogRow {
   id: string;
@@ -30,23 +36,40 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 export function GuestBlogAdmin({ onError, onStatus }: GuestBlogAdminProps) {
   const [posts, setPosts] = useState<GuestBlogRow[]>([]);
+  const [photosByPost, setPhotosByPost] = useState<Record<string, BlogPostPhotoRow[]>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase) return;
     setLoading(true);
-    const { data, error } = await supabase
-      .from('wedding_blog_posts')
-      .select(
-        'id, author_name, category, title, body, photo_url, pinned, approved, created_at'
-      )
-      .order('created_at', { ascending: false });
+    const [postRes, photoRes] = await Promise.all([
+      supabase
+        .from('wedding_blog_posts')
+        .select(
+          'id, author_name, category, title, body, photo_url, pinned, approved, created_at'
+        )
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('wedding_blog_post_photos')
+        .select('id, post_id, photo_url, sort_order, created_at')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+    ]);
 
-    if (error) {
-      onError(`Could not load guest blog posts: ${error.message}`);
+    if (postRes.error) {
+      onError(`Could not load guest blog posts: ${postRes.error.message}`);
     }
-    setPosts((data ?? []) as GuestBlogRow[]);
+    setPosts((postRes.data ?? []) as GuestBlogRow[]);
+
+    const nextPhotos: Record<string, BlogPostPhotoRow[]> = {};
+    for (const p of (photoRes.data ?? []) as BlogPostPhotoRow[]) {
+      (nextPhotos[p.post_id] ??= []).push(p);
+    }
+    setPhotosByPost(nextPhotos);
     setLoading(false);
   }, [onError]);
 
@@ -68,6 +91,63 @@ export function GuestBlogAdmin({ onError, onStatus }: GuestBlogAdminProps) {
         : `"${post.title}" hidden from guests.`
     );
     load();
+  };
+
+  const handleDeletePost = async (post: GuestBlogRow) => {
+    if (
+      !window.confirm(
+        `Delete "${post.title}" permanently? This also removes its photos and replies.`
+      )
+    ) {
+      return;
+    }
+    setBusyId(post.id);
+    try {
+      await deleteBlogPost(post.id);
+      onStatus(`"${post.title}" deleted.`);
+      load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Could not delete the post.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveTitle = async (post: GuestBlogRow) => {
+    const title = editTitle.trim();
+    const body = editBody.trim();
+    if (!title || !body) return;
+    setBusyId(post.id);
+    try {
+      await updateBlogPost(post.id, { title, body });
+      onStatus(`"${title}" updated.`);
+      setEditingId(null);
+      load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Could not update the post.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRemovePhoto = async (photo: BlogPostPhotoRow) => {
+    if (!window.confirm('Remove this photo from the post?')) return;
+    setBusyId(photo.id);
+    try {
+      await deleteBlogPhoto(photo.id);
+      setPhotosByPost((prev) => {
+        const next = { ...prev };
+        next[photo.post_id] = (next[photo.post_id] ?? []).filter(
+          (p) => p.id !== photo.id
+        );
+        return next;
+      });
+      onStatus('Photo removed from the post.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Could not remove the photo.');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   if (loading) {
@@ -141,6 +221,35 @@ export function GuestBlogAdmin({ onError, onStatus }: GuestBlogAdminProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (editingId === post.id) {
+                    setEditingId(null);
+                  } else {
+                    setEditingId(post.id);
+                    setEditTitle(post.title);
+                    setEditBody(post.body);
+                  }
+                }}
+                title={editingId === post.id ? 'Cancel edit' : 'Edit post'}
+                className="rounded-lg p-1.5 text-stone hover:bg-sand hover:text-palm"
+              >
+                {editingId === post.id ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <PenLine className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                disabled={busyId === post.id}
+                onClick={() => handleDeletePost(post)}
+                title="Delete post"
+                className="rounded-lg p-1.5 text-stone hover:bg-terracotta/10 hover:text-terracotta disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
               {post.approved ? (
                 <button
                   type="button"
@@ -170,12 +279,82 @@ export function GuestBlogAdmin({ onError, onStatus }: GuestBlogAdminProps) {
           </div>
 
           <p className="mt-3 whitespace-pre-line text-sm text-stone">{post.body}</p>
+          {(photosByPost[post.id]?.length ?? 0) > 0 && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {photosByPost[post.id].map((photo) => (
+                <div
+                  key={photo.id}
+                  className="group relative overflow-hidden rounded-xl border border-sand-dark bg-sand"
+                >
+                  <img
+                    src={photo.photo_url}
+                    alt={`Photo from ${post.author_name}`}
+                    className="max-h-72 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    disabled={busyId === photo.id}
+                    onClick={() => handleRemovePhoto(photo)}
+                    title="Remove photo"
+                    className="absolute right-2 top-2 rounded-full bg-ink/70 p-1.5 text-ivory opacity-0 transition-opacity hover:bg-terracotta group-hover:opacity-100 disabled:opacity-50"
+                  >
+                    {busyId === photo.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <X className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           {post.photo_url && (
             <img
               src={post.photo_url}
               alt={`Photo from ${post.author_name}`}
               className="mt-4 max-h-72 w-auto rounded-xl border border-sand-dark object-cover"
             />
+          )}
+
+          {editingId === post.id && (
+            <div className="mt-4 space-y-3 rounded-2xl border border-gold/40 bg-sand/30 p-4">
+              <h4 className="font-serif text-lg text-palm">Edit Post</h4>
+              <input
+                type="text"
+                maxLength={140}
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
+              />
+              <textarea
+                rows={4}
+                value={editBody}
+                onChange={(e) => setEditBody(e.target.value)}
+                className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busyId === post.id}
+                  onClick={() => handleSaveTitle(post)}
+                  className="inline-flex items-center gap-2 rounded-full bg-palm px-5 py-2 text-xs font-semibold uppercase tracking-wider text-ivory hover:bg-palm-light disabled:opacity-60"
+                >
+                  {busyId === post.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5" />
+                  )}
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(null)}
+                  className="rounded-full border border-sand-dark px-5 py-2 text-xs font-semibold uppercase tracking-wider text-stone hover:border-palm hover:text-palm"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
         </div>
       ))}

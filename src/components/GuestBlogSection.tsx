@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Camera,
+  Check,
   HelpCircle,
   Lightbulb,
   Loader2,
@@ -18,14 +19,17 @@ import { WeddingMemberProfile } from '../lib/authApi';
 import {
   BlogCategory,
   BlogCommentRow,
+  BlogPostPhotoRow,
   BlogPostRow,
   createBlogComment,
   createBlogPost,
   deleteBlogComment,
+  deleteBlogPhoto,
   deleteBlogPost,
   fetchBlogComments,
   fetchBlogPosts,
   togglePinBlogPost,
+  updateBlogPost,
 } from '../lib/blogApi';
 
 interface GuestBlogSectionProps {
@@ -56,9 +60,17 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
   const [category, setCategory] = useState<BlogCategory>('story');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
+
+  // Inline edit state
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editCategory, setEditCategory] = useState<BlogCategory>('story');
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [removingPhotoId, setRemovingPhotoId] = useState<string | null>(null);
 
   // Per-post comment draft & open state
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
@@ -109,12 +121,12 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
         category,
         title,
         body,
-        photoFile,
+        photoFiles,
       });
       setPosts((prev) => [created, ...prev]);
       setTitle('');
       setBody('');
-      setPhotoFile(null);
+      setPhotoFiles([]);
       setComposerOpen(false);
     } catch (err) {
       setPostError(
@@ -122,6 +134,73 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
       );
     } finally {
       setPosting(false);
+    }
+  };
+
+  const startEdit = (post: BlogPostRow) => {
+    setEditingPostId(post.id);
+    setEditCategory(post.category);
+    setEditTitle(post.title);
+    setEditBody(post.body);
+    setPostError(null);
+  };
+
+  const cancelEdit = () => setEditingPostId(null);
+
+  const handleSaveEdit = async (post: BlogPostRow) => {
+    if (!editTitle.trim() || !editBody.trim()) return;
+    setSavingEdit(true);
+    try {
+      await updateBlogPost(post.id, {
+        title: editTitle.trim(),
+        body: editBody.trim(),
+        category: editCategory,
+      });
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? {
+                ...p,
+                title: editTitle.trim(),
+                body: editBody.trim(),
+                category: editCategory,
+              }
+            : p
+        )
+      );
+      setEditingPostId(null);
+    } catch (err) {
+      console.warn(err);
+      setPostError(
+        err instanceof Error ? err.message : 'Could not save changes.'
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleRemovePhoto = async (photo: BlogPostPhotoRow) => {
+    if (
+      !window.confirm(
+        t('Remove this photo?', '¿Eliminar esta foto?')
+      )
+    ) {
+      return;
+    }
+    setRemovingPhotoId(photo.id);
+    try {
+      await deleteBlogPhoto(photo.id);
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === photo.post_id
+            ? { ...p, photos: p.photos.filter((ph) => ph.id !== photo.id) }
+            : p
+        )
+      );
+    } catch (err) {
+      console.warn(err);
+    } finally {
+      setRemovingPhotoId(null);
     }
   };
 
@@ -296,14 +375,31 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-[0.15em] text-palm">
-                  {t('Attach a Photo (Optional, Max 15 MB)', 'Adjuntar Foto (Opcional)')}
+                  {t(
+                    'Attach Photos (Optional, Several Allowed)',
+                    'Adjuntar Fotos (Opcional, Varias Permitidas)'
+                  )}
                 </label>
                 <input
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png,image/webp,image/heic,image/avif"
-                  onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) =>
+                    setPhotoFiles(Array.from(e.target.files ?? []))
+                  }
                   className="mt-1.5 block w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-xs text-stone file:mr-3 file:rounded-full file:border-0 file:bg-palm file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-ivory"
                 />
+                {photoFiles.length > 0 && (
+                  <p className="mt-1.5 text-xs text-stone">
+                    {photoFiles.length}{' '}
+                    {t(
+                      photoFiles.length === 1 ? 'photo selected' : 'photos selected',
+                      photoFiles.length === 1 ? 'foto seleccionada' : 'fotos seleccionadas'
+                    )}
+                    {' · '}
+                    {photoFiles.map((f) => f.name).join(', ')}
+                  </p>
+                )}
               </div>
 
               {postError && (
@@ -442,34 +538,157 @@ export function GuestBlogSection({ lang, member }: GuestBlogSectionProps) {
                           </button>
                         )}
                         {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePost(post.id)}
-                            title="Delete post"
-                            className="rounded-lg p-1.5 text-stone hover:bg-terracotta/10 hover:text-terracotta"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                editingPostId === post.id
+                                  ? cancelEdit()
+                                  : startEdit(post)
+                              }
+                              title={editingPostId === post.id ? 'Cancel edit' : 'Edit post'}
+                              className="rounded-lg p-1.5 text-stone hover:bg-sand hover:text-palm"
+                            >
+                              {editingPostId === post.id ? (
+                                <X className="h-4 w-4" />
+                              ) : (
+                                <PenLine className="h-4 w-4" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePost(post.id)}
+                              title="Delete post"
+                              className="rounded-lg p-1.5 text-stone hover:bg-terracotta/10 hover:text-terracotta"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
 
-                    <h3 className="mt-4 font-serif text-3xl font-normal text-palm">
-                      {post.title}
-                    </h3>
-
-                    <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone sm:text-base">
-                      {post.body}
-                    </p>
-
-                    {post.photo_url && (
-                      <div className="mt-5 overflow-hidden rounded-2xl border border-sand-dark bg-sand">
-                        <img
-                          src={post.photo_url}
-                          alt={post.title}
-                          loading="lazy"
-                          className="max-h-[460px] w-full object-cover"
+                    {editingPostId === post.id ? (
+                      <div className="mt-4 space-y-3 rounded-2xl border border-gold/40 bg-sand/30 p-4">
+                        <h4 className="font-serif text-lg text-palm">
+                          {t('Edit Post', 'Editar Publicación')}
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {CATEGORIES.map((cat) => {
+                            const Icon = cat.icon;
+                            const active = editCategory === cat.id;
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setEditCategory(cat.id)}
+                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                                  active
+                                    ? 'bg-palm text-ivory'
+                                    : 'border border-sand-dark bg-white text-stone hover:border-palm hover:text-palm'
+                                }`}
+                              >
+                                <Icon className="h-3 w-3" />
+                                {cat.label[lang]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={140}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
                         />
+                        <textarea
+                          rows={4}
+                          value={editBody}
+                          onChange={(e) => setEditBody(e.target.value)}
+                          className="w-full rounded-xl border border-sand-dark bg-white px-3.5 py-2.5 text-sm outline-none focus:border-palm"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={savingEdit}
+                            onClick={() => handleSaveEdit(post)}
+                            className="inline-flex items-center gap-2 rounded-full bg-palm px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-ivory hover:bg-palm-light disabled:opacity-60"
+                          >
+                            {savingEdit ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" />
+                            )}
+                            {t('Save Changes', 'Guardar Cambios')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelEdit}
+                            className="rounded-full border border-sand-dark px-5 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone hover:border-palm hover:text-palm"
+                          >
+                            {t('Cancel', 'Cancelar')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h3 className="mt-4 font-serif text-3xl font-normal text-palm">
+                          {post.title}
+                        </h3>
+
+                        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone sm:text-base">
+                          {post.body}
+                        </p>
+                      </>
+                    )}
+
+                    {(post.photos.length > 0 || post.photo_url) && (
+                      <div
+                        className={`mt-5 grid gap-3 ${
+                          post.photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                        }`}
+                      >
+                        {post.photos.map((photo) => (
+                          <div
+                            key={photo.id}
+                            className="group relative overflow-hidden rounded-2xl border border-sand-dark bg-sand"
+                          >
+                            <img
+                              src={photo.photo_url}
+                              alt={post.title}
+                              loading="lazy"
+                              className={`w-full object-cover ${
+                                post.photos.length === 1
+                                  ? 'max-h-[460px]'
+                                  : 'max-h-72'
+                              }`}
+                            />
+                            {canManage && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(photo)}
+                                title={t('Remove photo', 'Eliminar foto')}
+                                className="absolute right-2 top-2 rounded-full bg-ink/70 p-1.5 text-ivory opacity-0 transition-opacity hover:bg-terracotta group-hover:opacity-100"
+                              >
+                                {removingPhotoId === photo.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <X className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        {post.photos.length === 0 && post.photo_url && (
+                          <div className="overflow-hidden rounded-2xl border border-sand-dark bg-sand">
+                            <img
+                              src={post.photo_url}
+                              alt={post.title}
+                              loading="lazy"
+                              className="max-h-[460px] w-full object-cover"
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
 

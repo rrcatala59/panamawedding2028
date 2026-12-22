@@ -102,10 +102,10 @@ export async function requestSignedPhotoUpload(
 
 /**
  * End-to-end photo upload helper:
- *   1. First tries the server-side "upload" step (browser → Edge Function → R2),
+ *   1. Compresses the photo in the browser (keeps payloads small so the
+ *      server-side upload succeeds within function body limits).
+ *   2. Uploads via the server-side "upload" step (browser → Edge Function → R2),
  *      which avoids R2 bucket CORS restrictions that break browser-to-R2 PUTs.
- *   2. Falls back to the original presigned PUT flow if the function cannot
- *      accept large bodies.
  */
 export async function uploadWeddingPhoto(
   file: File,
@@ -114,75 +114,88 @@ export async function uploadWeddingPhoto(
   const client = getSupabaseClient();
   const headers = await getAuthHeaders();
 
-  try {
-    const fileB64 = await fileToBase64(file);
-    const { data, error } = await client.functions.invoke<{
-      photo?: RecordedWeddingPhoto;
-      error?: string;
-    }>('wedding-photo-upload-sign', {
-      headers,
-      body: {
-        step: 'upload',
-        filename: file.name,
-        contentType: file.type,
-        fileB64,
-        album: options.album ?? 'guests',
-        caption: options.caption,
-        autoApprove: options.autoApprove,
-        guestEmail: options.guestEmail,
-        inviteCode: options.inviteCode,
-      },
-    });
+  const prepared = await prepareImageFile(file);
+  const fileB64 = await fileToBase64(prepared.file);
 
-    if (error || !data?.photo) {
-      throw new Error(error?.message ?? data?.error ?? 'Photo upload failed.');
-    }
-    return data.photo;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : '';
-    const isOversize =
-      msg.includes('body size') ||
-      msg.includes('payload too large') ||
-      msg.includes('request entity too large');
-    if (!isOversize) {
-      throw err instanceof Error ? err : new Error('Photo upload failed.');
-    }
-  }
-
-  // Fallback: original presigned PUT flow (requires R2 bucket CORS policy)
-  const signed = await requestSignedPhotoUpload(file, options);
-
-  const putResponse = await fetch(signed.uploadUrl, {
-    method: signed.method,
-    headers: signed.headers,
-    body: file,
+  const { data, error } = await client.functions.invoke<{
+    photo?: RecordedWeddingPhoto;
+    error?: string;
+  }>('wedding-photo-upload-sign', {
+    headers,
+    body: {
+      step: 'upload',
+      filename: prepared.file.name,
+      contentType: prepared.file.type,
+      fileB64,
+      album: options.album ?? 'guests',
+      caption: options.caption,
+      autoApprove: options.autoApprove,
+      guestEmail: options.guestEmail,
+      inviteCode: options.inviteCode,
+    },
   });
 
-  if (!putResponse.ok) {
-    throw new Error(`Photo upload to R2 failed (${putResponse.status}).`);
-  }
-
-  const { data, error } = await client.functions.invoke<{ photo: RecordedWeddingPhoto }>(
-    'wedding-photo-upload-sign',
-    {
-      headers,
-      body: {
-        step: 'record',
-        objectKey: signed.objectKey,
-        album: signed.album,
-        caption: options.caption,
-        autoApprove: options.autoApprove,
-        guestEmail: options.guestEmail,
-        inviteCode: options.inviteCode,
-      },
-    }
-  );
-
   if (error || !data?.photo) {
-    throw new Error(error?.message ?? 'Photo uploaded to R2, but saving metadata failed.');
+    throw new Error(error?.message ?? data?.error ?? 'Photo upload failed.');
+  }
+  return data.photo;
+}
+
+export interface PreparedImage {
+  file: File;
+  /** True when the original bytes were re-encoded (downscaled / JPEG). */
+  recompressed: boolean;
+}
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB after compression
+const MAX_EDGE_PX = 2200;
+
+/**
+ * Downscale + re-encode any image above the safe payload size. Keeps
+ * orientation metadata via createImageBitmap's imageOrientation option.
+ */
+export async function prepareImageFile(file: File): Promise<PreparedImage> {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') {
+    return { file, recompressed: false };
+  }
+  if (file.size <= MAX_UPLOAD_BYTES) {
+    return { file, recompressed: false };
   }
 
-  return data.photo;
+  try {
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: 'from-image',
+    });
+    const scale = Math.min(1, MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { file, recompressed: false };
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+
+    let quality = 0.82;
+    let blob: Blob | null = null;
+    for (let i = 0; i < 4 && quality >= 0.4; i++) {
+      blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', quality)
+      );
+      if (blob && blob.size <= MAX_UPLOAD_BYTES) break;
+      quality -= 0.14;
+    }
+    if (!blob || blob.size > MAX_UPLOAD_BYTES) {
+      return { file, recompressed: false };
+    }
+
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return {
+      file: new File([blob], name, { type: 'image/jpeg' }),
+      recompressed: true,
+    };
+  } catch {
+    return { file, recompressed: false };
+  }
 }
 
 function fileToBase64(file: File): Promise<string> {
