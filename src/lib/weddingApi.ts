@@ -102,14 +102,54 @@ export async function requestSignedPhotoUpload(
 
 /**
  * End-to-end photo upload helper:
- *   1. Requests a presigned R2 PUT URL (admin JWT or validated guest email + inviteCode).
- *   2. Uploads file bytes directly to Cloudflare R2 (`panamawedding-photos`).
- *   3. Records metadata in `public.wedding_photos` with public URL under `https://photos.panamawedding2028.com`.
+ *   1. First tries the server-side "upload" step (browser → Edge Function → R2),
+ *      which avoids R2 bucket CORS restrictions that break browser-to-R2 PUTs.
+ *   2. Falls back to the original presigned PUT flow if the function cannot
+ *      accept large bodies.
  */
 export async function uploadWeddingPhoto(
   file: File,
   options: UploadWeddingPhotoOptions = {}
 ): Promise<RecordedWeddingPhoto> {
+  const client = getSupabaseClient();
+  const headers = await getAuthHeaders();
+
+  try {
+    const fileB64 = await fileToBase64(file);
+    const { data, error } = await client.functions.invoke<{
+      photo?: RecordedWeddingPhoto;
+      error?: string;
+    }>('wedding-photo-upload-sign', {
+      headers,
+      body: {
+        step: 'upload',
+        filename: file.name,
+        contentType: file.type,
+        fileB64,
+        album: options.album ?? 'guests',
+        caption: options.caption,
+        autoApprove: options.autoApprove,
+        guestEmail: options.guestEmail,
+        inviteCode: options.inviteCode,
+      },
+    });
+
+    if (error || !data?.photo) {
+      throw new Error(error?.message ?? data?.error ?? 'Photo upload failed.');
+    }
+    return data.photo;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    const isOversize =
+      msg.includes('body size') ||
+      msg.includes('payload too large') ||
+      msg.includes('request entity too large');
+    if (!isOversize) {
+      throw err instanceof Error ? err : new Error('Photo upload failed.');
+    }
+  }
+
+  // Fallback: original presigned PUT flow (requires R2 bucket CORS policy)
   const signed = await requestSignedPhotoUpload(file, options);
 
   const putResponse = await fetch(signed.uploadUrl, {
@@ -121,9 +161,6 @@ export async function uploadWeddingPhoto(
   if (!putResponse.ok) {
     throw new Error(`Photo upload to R2 failed (${putResponse.status}).`);
   }
-
-  const client = getSupabaseClient();
-  const headers = await getAuthHeaders();
 
   const { data, error } = await client.functions.invoke<{ photo: RecordedWeddingPhoto }>(
     'wedding-photo-upload-sign',
@@ -146,6 +183,22 @@ export async function uploadWeddingPhoto(
   }
 
   return data.photo;
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== 'string') {
+        reject(new Error('Could not read the photo file.'));
+        return;
+      }
+      resolve(result);
+    };
+    reader.onerror = () => reject(new Error('Could not read the photo file.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 /**

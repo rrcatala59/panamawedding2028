@@ -60,6 +60,9 @@ interface SignRequestBody {
   inviteCode?: string;
   // Used when step === 'record' after completing the R2 PUT
   objectKey?: string;
+  // Used when step === 'upload': base64 file bytes (browser-to-R2 direct PUT
+  // fails with "Failed to fetch" when the R2 bucket lacks a CORS policy)
+  fileB64?: string;
 }
 
 Deno.serve(async (req: Request) => {
@@ -129,6 +132,95 @@ Deno.serve(async (req: Request) => {
     const caption = (body.caption ?? '').trim().slice(0, 500) || null;
     // Guests can never self-approve; only verified admins can auto-approve.
     const approved = isAdmin ? Boolean(body.autoApprove) : false;
+
+    // Step 1.5: server-side upload of base64 file bytes to R2, then record.
+    // Used when the browser cannot PUT directly to R2 (bucket CORS policy).
+    if (step === 'upload') {
+      const r2AccountIdU = Deno.env.get('R2_ACCOUNT_ID');
+      const r2AccessKeyIdU = Deno.env.get('R2_ACCESS_KEY_ID');
+      const r2SecretAccessKeyU = Deno.env.get('R2_SECRET_ACCESS_KEY');
+      if (!r2AccountIdU || !r2AccessKeyIdU || !r2SecretAccessKeyU) {
+        return jsonResponse(
+          req,
+          { error: 'R2 storage secrets are not configured on the server.' },
+          500
+        );
+      }
+      const contentType = (body.contentType ?? '').trim().toLowerCase();
+      const ext = ALLOWED_MIME_TYPES[contentType];
+      if (!ext) {
+        return jsonResponse(
+          req,
+          { error: `Unsupported contentType. Allowed types: ${Object.keys(ALLOWED_MIME_TYPES).join(', ')}` },
+          400
+        );
+      }
+
+      const fileB64 = body.fileB64 ?? '';
+      const paddedB64 = fileB64.includes(',')
+        ? fileB64.slice(fileB64.indexOf(',') + 1)
+        : fileB64;
+      const binary = atob(paddedB64);
+      if (binary.length <= 0 || binary.length > MAX_FILE_SIZE_BYTES) {
+        return jsonResponse(
+          req,
+          { error: `File size must be between 1 byte and ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB.` },
+          400
+        );
+      }
+
+      const now = new Date();
+      const yyyy = String(now.getUTCFullYear());
+      const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+      const uploadKey = `${album}/${yyyy}/${mm}/${crypto.randomUUID()}.${ext}`;
+      const putUrl = await signR2PutUrl({
+        accountId: r2AccountIdU,
+        accessKeyId: r2AccessKeyIdU,
+        secretAccessKey: r2SecretAccessKeyU,
+        bucket: r2Bucket,
+        objectKey: uploadKey,
+        contentType,
+        expiresInSeconds: SIGNED_URL_TTL_SECONDS,
+      });
+
+      const putRes = await fetch(putUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': contentType },
+        body: Uint8Array.from(binary, (c) => c.charCodeAt(0)),
+      });
+      if (!putRes.ok) {
+        const detail = await putRes.text().catch(() => '');
+        return jsonResponse(
+          req,
+          { error: `R2 upload failed (${putRes.status}). ${detail.slice(0, 200)}` },
+          502
+        );
+      }
+
+      const publicUrl = `${publicBaseUrl}/${uploadKey}`;
+      const { data: photo, error: insertError } = await supabaseAdmin
+        .from('wedding_photos')
+        .insert({
+          album,
+          object_key: uploadKey,
+          public_url: publicUrl,
+          caption,
+          uploaded_by_email: uploaderEmail,
+          approved,
+        })
+        .select('id, album, object_key, public_url, caption, approved, created_at')
+        .single();
+
+      if (insertError) {
+        return jsonResponse(
+          req,
+          { error: `Failed to save photo record: ${insertError.message}` },
+          500
+        );
+      }
+
+      return jsonResponse(req, { photo }, 201);
+    }
 
     // Step 2: Record completed R2 upload in public.wedding_photos
     if (step === 'record') {
