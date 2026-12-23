@@ -51,12 +51,12 @@ export function SiteLegalBar({
           <p>
             {isEs ? 'Creado por: ' : 'Created by: '}
             <a
-              href="https://websiteofmiami.com"
+              href="https://webdesignofmiami.com"
               target="_blank"
               rel="noopener noreferrer"
               className={linkTone}
             >
-              websiteofmiami.com
+              webdesignofmiami.com
             </a>
           </p>
         </div>
