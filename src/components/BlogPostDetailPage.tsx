@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../data/wedding';
 import { WeddingMemberProfile } from '../lib/authApi';
+import { SiteLegalBar } from './SiteLegalBar';
 import {
   BlogCommentRow,
   BlogEmoji,
@@ -623,6 +624,10 @@ export function BlogPostDetailPage({
           </section>
         )}
       </article>
+
+      <footer className="bg-[#14324A]">
+        <SiteLegalBar lang={lang} variant="dark" />
+      </footer>
 
       {editing && (
         <BlogComposerModal

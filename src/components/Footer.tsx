@@ -1,5 +1,6 @@
 import { ArrowUp, Lock, LogOut, Mail } from 'lucide-react';
 import { Language, WEDDING_CONFIG } from '../data/wedding';
+import { SiteLegalBar } from './SiteLegalBar';
 
 interface FooterProps {
   lang: Language;
@@ -58,6 +59,10 @@ export function Footer({ lang, isAdmin, onOpenAdmin, onSignOut }: FooterProps) {
             {lang === 'en' ? 'Back to Top' : 'Subir'}
           </a>
         </div>
+      </div>
+
+      <div className="mt-8">
+        <SiteLegalBar lang={lang} variant="dark" />
       </div>
     </footer>
   );

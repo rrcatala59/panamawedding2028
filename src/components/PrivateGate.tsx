@@ -21,6 +21,7 @@ import {
 } from '../lib/authApi';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { PasswordInput } from './PasswordInput';
+import { SiteLegalBar } from './SiteLegalBar';
 
 interface PrivateGateProps {
   lang: Language;
@@ -642,16 +643,19 @@ export function PrivateGate({
       </main>
 
       {/* Subtle Footer */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-6 py-5 text-xs text-ivory/65 sm:flex-row">
-        <span>{WEDDING_CONFIG.domain}</span>
-        <a
-          href={`mailto:${WEDDING_CONFIG.email}`}
-          className="inline-flex items-center gap-1.5 hover:text-gold-light"
-        >
-          <Mail className="h-3.5 w-3.5" />
-          {t('Need help with your code?', '¿Necesitas ayuda con tu código?')}{' '}
-          {WEDDING_CONFIG.email}
-        </a>
+      <footer className="relative z-10 w-full">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-6 py-4 text-xs text-ivory/75 sm:flex-row">
+          <span>{WEDDING_CONFIG.domain}</span>
+          <a
+            href={`mailto:${WEDDING_CONFIG.email}`}
+            className="inline-flex items-center gap-1.5 hover:text-gold-light"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            {t('Need help with your code?', '¿Necesitas ayuda con tu código?')}{' '}
+            {WEDDING_CONFIG.email}
+          </a>
+        </div>
+        <SiteLegalBar lang={lang} variant="translucent" />
       </footer>
     </div>
   );

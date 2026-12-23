@@ -21,6 +21,7 @@ import {
   PanamaDestination,
 } from '../data/panamaDestinations';
 import { DestinationGalleryModal } from './DestinationGalleryModal';
+import { SiteLegalBar } from './SiteLegalBar';
 
 interface DestinationDetailPageProps {
   destination: PanamaDestination;
@@ -416,6 +417,10 @@ export function DestinationDetailPage({
           </div>
         </section>
       </main>
+
+      <footer className="bg-[#14324A]">
+        <SiteLegalBar lang={lang} variant="dark" />
+      </footer>
 
       <DestinationGalleryModal
         destination={galleryIndex !== null ? destination : null}

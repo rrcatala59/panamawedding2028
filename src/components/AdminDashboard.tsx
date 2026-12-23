@@ -37,6 +37,7 @@ import { AdminsAdmin } from './admin/AdminsAdmin';
 import { GuestBlogAdmin } from './admin/GuestBlogAdmin';
 import { GuestListAdmin } from './admin/GuestListAdmin';
 import { PasswordInput } from './PasswordInput';
+import { SiteLegalBar } from './SiteLegalBar';
 
 interface AdminDashboardProps {
   onExit: () => void;
@@ -480,8 +481,9 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
 
   if (!session) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-palm px-6 py-12 text-ivory">
-        <div className="w-full max-w-md rounded-3xl bg-ivory p-8 text-ink shadow-2xl sm:p-10">
+      <div className="flex min-h-screen flex-col justify-between bg-palm text-ivory">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+          <div className="w-full max-w-md rounded-3xl bg-ivory p-8 text-ink shadow-2xl sm:p-10">
           <button
             type="button"
             onClick={onExit}
@@ -576,6 +578,8 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
             </button>
           </form>
         </div>
+        </div>
+        <SiteLegalBar variant="translucent" />
       </div>
     );
   }
@@ -1229,6 +1233,9 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
           </div>
         )}
       </main>
+      <footer className="mt-10 bg-white">
+        <SiteLegalBar variant="light" />
+      </footer>
     </div>
   );
 }
