@@ -2,15 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import {
   BedDouble,
   Bus,
-  CalendarDays,
   Car,
-  CircleDollarSign,
   ExternalLink,
   Mail,
   MapPin,
   Phone,
-  Plane,
-  ShieldCheck,
   Ship,
   Sun,
   Ticket,
@@ -19,6 +15,7 @@ import {
 import { Language, UI_COPY } from '../data/wedding';
 import { HotelArea, HOTELS } from '../data/hotels';
 import { TocumenAirportCard } from './TocumenAirportCard';
+import { TravelEssentialsCards } from './TravelEssentialsCards';
 
 interface TravelSectionProps {
   lang: Language;
@@ -26,42 +23,6 @@ interface TravelSectionProps {
 
 type TabId = 'flights' | 'hotels' | 'transport' | 'things';
 type AreaFilter = 'all' | HotelArea;
-
-interface FlightTip {
-  icon: typeof Plane;
-  title: { en: string; es: string };
-  detail: { en: string; es: string };
-}
-
-const FLIGHT_TIPS: FlightTip[] = [
-  {
-    icon: CalendarDays,
-    title: {
-      en: 'April Weather & Planning at Your Own Pace',
-      es: 'Clima en Abril y Planeación Sin Prisa',
-    },
-    detail: {
-      en: 'Our tentative celebration is April 10, 2028 — still over a year away, so feel free to browse flights and hotels at your own pace with zero rush. Expect warm tropical sunshine (~86°F / 30°C) and breezy coastal evenings; we will share updated flight and hotel-block details as we get closer.',
-      es: 'Nuestra fecha tentativa es el 10 de abril de 2028 — falta más de un año, así que puedes explorar vuelos y hoteles sin prisa. Espera sol cálido (~30°C) y brisa marina; compartiremos más detalles conforme se acerque la fecha.',
-    },
-  },
-  {
-    icon: CircleDollarSign,
-    title: { en: 'Currency & Time Zone', es: 'Moneda y Zona Horaria' },
-    detail: {
-      en: 'Panama uses the U.S. Dollar (USD) and stays on UTC-5 year-round — matching Eastern Standard Time in winter and sitting just 1 hour behind Eastern Daylight Time in April (practically zero jet lag). Credit cards are accepted nearly everywhere in Panama City.',
-      es: 'Panamá usa el Dólar Estadounidense (USD) y mantiene UTC-5 todo el año (igual a EST en invierno y solo 1 hora menos que EDT en abril). Las tarjetas se aceptan en casi todos lados.',
-    },
-  },
-  {
-    icon: ShieldCheck,
-    title: { en: 'Passport & Entry', es: 'Pasaporte y Entrada' },
-    detail: {
-      en: 'U.S. passport holders enter visa-free for up to 180 days. Make sure your passport has at least 6 months of validity beyond your travel dates.',
-      es: 'Los ciudadanos estadounidenses ingresan sin visa hasta por 180 días. Asegúrate de que tu pasaporte tenga al menos 6 meses de vigencia.',
-    },
-  },
-];
 
 const TRANSPORT_OPTIONS: {
   icon: typeof Bus;
@@ -223,28 +184,7 @@ export function TravelSection({ lang }: TravelSectionProps) {
           {tab === 'flights' && (
             <div className="space-y-8">
               <TocumenAirportCard lang={lang} />
-
-              <div className="grid gap-6 md:grid-cols-3">
-                {FLIGHT_TIPS.map((tip) => {
-                  const Icon = tip.icon;
-                  return (
-                    <div
-                      key={tip.title.en}
-                      className="rounded-2xl border border-sand-dark/80 bg-sand/45 p-6"
-                    >
-                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-palm/10 text-palm">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <h3 className="mt-4 font-serif text-2xl font-medium text-palm">
-                        {tip.title[lang]}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-stone">
-                        {tip.detail[lang]}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+              <TravelEssentialsCards lang={lang} />
             </div>
           )}
 
