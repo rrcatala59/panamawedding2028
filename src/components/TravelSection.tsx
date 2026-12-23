@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Language, UI_COPY } from '../data/wedding';
 import { HotelArea, HOTELS } from '../data/hotels';
+import { TocumenAirportCard } from './TocumenAirportCard';
 
 interface TravelSectionProps {
   lang: Language;
@@ -33,14 +34,6 @@ interface FlightTip {
 }
 
 const FLIGHT_TIPS: FlightTip[] = [
-  {
-    icon: Plane,
-    title: { en: 'Fly into Tocumen (PTY)', es: 'Vuela a Tocumen (PTY)' },
-    detail: {
-      en: 'All international flights arrive at Tocumen International Airport (PTY), about 25–35 minutes from Casco Viejo and downtown Panama City. Copa Airlines flies nonstop from Boston (BOS, ~5.5 hrs) and New York (JFK/EWR); Providence (PVD) connects 1-stop through Miami, Atlanta, or Orlando.',
-      es: 'Todos los vuelos internacionales llegan al Aeropuerto Internacional de Tocumen (PTY), a 25–35 minutos del Casco Viejo y el centro. Copa Airlines vuela directo desde Boston (BOS, ~5.5 h) y Nueva York (JFK/EWR); desde Providence (PVD) hay conexiones de 1 escala por Miami, Atlanta u Orlando.',
-    },
-  },
   {
     icon: CalendarDays,
     title: {
@@ -228,26 +221,30 @@ export function TravelSection({ lang }: TravelSectionProps) {
 
         <div className="mt-10">
           {tab === 'flights' && (
-            <div className="grid gap-6 sm:grid-cols-2">
-              {FLIGHT_TIPS.map((tip) => {
-                const Icon = tip.icon;
-                return (
-                  <div
-                    key={tip.title.en}
-                    className="rounded-2xl border border-sand-dark/80 bg-sand/45 p-6"
-                  >
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-palm/10 text-palm">
-                      <Icon className="h-5 w-5" />
+            <div className="space-y-8">
+              <TocumenAirportCard lang={lang} />
+
+              <div className="grid gap-6 md:grid-cols-3">
+                {FLIGHT_TIPS.map((tip) => {
+                  const Icon = tip.icon;
+                  return (
+                    <div
+                      key={tip.title.en}
+                      className="rounded-2xl border border-sand-dark/80 bg-sand/45 p-6"
+                    >
+                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-palm/10 text-palm">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mt-4 font-serif text-2xl font-medium text-palm">
+                        {tip.title[lang]}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-stone">
+                        {tip.detail[lang]}
+                      </p>
                     </div>
-                    <h3 className="mt-4 font-serif text-2xl font-medium text-palm">
-                      {tip.title[lang]}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-stone">
-                      {tip.detail[lang]}
-                    </p>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
 
