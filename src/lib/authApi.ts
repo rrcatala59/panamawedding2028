@@ -10,6 +10,7 @@ export interface WeddingMemberProfile {
   address_optional: string | null;
   household_id: string | null;
   invite_code: string | null;
+  approved?: boolean;
 }
 
 export interface InviteVerificationResult {

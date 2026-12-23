@@ -35,6 +35,7 @@ import { BannerAdmin } from './admin/BannerAdmin';
 import { RegistrationsAdmin } from './admin/RegistrationsAdmin';
 import { AdminsAdmin } from './admin/AdminsAdmin';
 import { GuestBlogAdmin } from './admin/GuestBlogAdmin';
+import { GuestListAdmin } from './admin/GuestListAdmin';
 import { PasswordInput } from './PasswordInput';
 
 interface AdminDashboardProps {
@@ -42,15 +43,6 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = 'households' | 'summaries' | 'banner' | 'guests' | 'photos' | 'posts' | 'events' | 'announcements' | 'registrations' | 'guestblog' | 'admins';
-
-function makeInviteCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  for (let i = 0; i < 6; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `PW28-${suffix}`;
-}
 
 function slugify(input: string): string {
   return input
@@ -84,12 +76,6 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
   const [photos, setPhotos] = useState<WeddingPhotoRow[]>([]);
   const [posts, setPosts] = useState<WeddingPostRow[]>([]);
   const [events, setEvents] = useState<WeddingEventRow[]>([]);
-
-  // Guest add form
-  const [newGuestName, setNewGuestName] = useState('');
-  const [newGuestEmail, setNewGuestEmail] = useState('');
-  const [newGuestPhone, setNewGuestPhone] = useState('');
-  const [newGuestCode, setNewGuestCode] = useState(makeInviteCode);
 
   // Admin photo upload form
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -187,45 +173,42 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
     }
   }, [session, loadAdminData]);
 
-  const rsvpByGuestId = useMemo(
-    () => new Map(rsvps.map((r) => [r.guest_id, r])),
-    [rsvps]
-  );
-
   const stats = useMemo(() => {
     const attending = rsvps.filter((r) => r.attending).length;
     const declined = rsvps.filter((r) => !r.attending).length;
     const pendingPhotos = photos.filter((p) => !p.approved).length;
     const publishedPosts = posts.filter((p) => p.published).length;
+    const unapprovedGuests = guests.filter((g) => g.approved === false).length;
     return {
       totalGuests: guests.length,
       attending,
       declined,
       pendingPhotos,
       publishedPosts,
+      unapprovedGuests,
     };
   }, [guests, rsvps, photos, posts]);
 
   // Pending registration count for the tab badge (loaded independently so the
   // badge is fresh even before the Registrations tab is opened)
-  const [pendingRegistrations, setPendingRegistrations] = useState(0);
-  useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    supabase
-      ?.rpc('wedding_list_registrations')
-      .then(({ data }) => {
-        if (!cancelled) {
-          const rows = (data ?? []) as Array<{ status?: string }> | null;
-          setPendingRegistrations(
-            (rows ?? []).filter((r) => r.status === 'pending').length
-          );
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+  const [pendingQueueCount, setPendingQueueCount] = useState(0);
+  const refreshPendingRegistrations = useCallback(async () => {
+    if (!session || !supabase) return;
+    const { data } = await supabase.rpc('wedding_list_registrations');
+    const rows = (data ?? []) as Array<{ status?: string }> | null;
+    setPendingQueueCount(
+      (rows ?? []).filter((r) => r.status === 'pending').length
+    );
   }, [session]);
+
+  useEffect(() => {
+    refreshPendingRegistrations();
+  }, [refreshPendingRegistrations, guests]);
+
+  const pendingRegistrations = Math.max(
+    pendingQueueCount,
+    stats.unapprovedGuests
+  );
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -261,42 +244,6 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
     if (!supabase) return;
     await supabase.auth.signOut();
     setSession(null);
-  };
-
-  const handleAddGuest = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!supabase) return;
-    setErrorBanner(null);
-    setStatusBanner(null);
-
-    const { error } = await supabase.from('wedding_guests').insert({
-      full_name: newGuestName.trim(),
-      email: newGuestEmail.trim().toLowerCase(),
-      phone_optional: newGuestPhone.trim() || null,
-      invite_code: newGuestCode.trim() || makeInviteCode(),
-    });
-
-    if (error) {
-      setErrorBanner(error.message);
-      return;
-    }
-
-    setNewGuestName('');
-    setNewGuestEmail('');
-    setNewGuestPhone('');
-    setNewGuestCode(makeInviteCode());
-    setStatusBanner('Guest added to wedding_guests.');
-    loadAdminData();
-  };
-
-  const handleDeleteGuest = async (id: string) => {
-    if (!supabase) return;
-    const { error } = await supabase.from('wedding_guests').delete().eq('id', id);
-    if (error) {
-      setErrorBanner(error.message);
-      return;
-    }
-    loadAdminData();
   };
 
   const handleApprovePhoto = async (id: string, approved: boolean) => {
@@ -714,6 +661,34 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
           ))}
         </div>
 
+        {pendingRegistrations > 0 && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-coral-400/50 bg-coral-50 px-5 py-3.5 text-sm text-ink">
+            <span>
+              <strong className="text-coral-600">
+                {pendingRegistrations} guest registration
+                {pendingRegistrations === 1 ? '' : 's'}
+              </strong>{' '}
+              waiting for admin approval.
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('registrations')}
+                className="rounded-full bg-coral-500 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-coral-600"
+              >
+                Review Registrations
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('guests')}
+                className="rounded-full border border-palm/30 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-palm hover:bg-palm hover:text-ivory"
+              >
+                Open Guest List
+              </button>
+            </div>
+          </div>
+        )}
+
         {statusBanner && (
           <div className="mt-6 rounded-xl border border-palm/20 bg-palm/10 px-4 py-3 text-sm text-palm">
             {statusBanner}
@@ -728,12 +703,12 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
         {/* Navigation Tabs */}
         <div className="mt-8 flex flex-wrap gap-2 border-b border-sand-dark pb-4">
           {[
+            { id: 'guests' as const, label: 'Complete Guest List', icon: Users },
             { id: 'registrations' as const, label: `Registrations${pendingRegistrations > 0 ? ` (${pendingRegistrations})` : ''}`, icon: UserPlus },
             { id: 'guestblog' as const, label: 'Guest Blog & Q&A', icon: Newspaper },
-            { id: 'households' as const, label: 'Households & Guests', icon: Users },
+            { id: 'households' as const, label: 'Households & RSVPs', icon: Users },
             { id: 'summaries' as const, label: 'RSVP Summaries & Export', icon: Users },
             { id: 'banner' as const, label: 'Banner', icon: Newspaper },
-            { id: 'guests' as const, label: 'Legacy Guest List', icon: Users },
             { id: 'photos' as const, label: `Photos (${stats.pendingPhotos} pending)`, icon: ImageIcon },
             { id: 'posts' as const, label: 'Updates', icon: Newspaper },
             { id: 'events' as const, label: 'Events', icon: CalendarPlus },
@@ -763,6 +738,11 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
         {activeTab === 'registrations' && (
           <div className="mt-8">
             <RegistrationsAdmin
+              adminEmail={session.user.email ?? ''}
+              onUpdated={async () => {
+                await loadAdminData();
+                await refreshPendingRegistrations();
+              }}
               onError={setErrorBanner}
               onStatus={setStatusBanner}
             />
@@ -817,133 +797,20 @@ export function AdminDashboard({ onExit }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 1: Guests & RSVPs */}
+        {/* Tab 1: Complete Guest List */}
         {activeTab === 'guests' && (
-          <div className="mt-8 space-y-8">
-            <form
-              onSubmit={handleAddGuest}
-              className="rounded-2xl border border-sand-dark bg-white p-6"
-            >
-              <h2 className="flex items-center gap-2 font-serif text-2xl text-palm">
-                <UserPlus className="h-5 w-5 text-gold" />
-                Add Guest &amp; Invite Code
-              </h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <input
-                  type="text"
-                  required
-                  value={newGuestName}
-                  onChange={(e) => setNewGuestName(e.target.value)}
-                  placeholder="Full Name *"
-                  className="rounded-xl border border-sand-dark px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                />
-                <input
-                  type="email"
-                  required
-                  value={newGuestEmail}
-                  onChange={(e) => setNewGuestEmail(e.target.value)}
-                  placeholder="Email *"
-                  className="rounded-xl border border-sand-dark px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                />
-                <input
-                  type="tel"
-                  value={newGuestPhone}
-                  onChange={(e) => setNewGuestPhone(e.target.value)}
-                  placeholder="Phone (optional)"
-                  className="rounded-xl border border-sand-dark px-3.5 py-2.5 text-sm outline-none focus:border-palm"
-                />
-                <input
-                  type="text"
-                  value={newGuestCode}
-                  onChange={(e) => setNewGuestCode(e.target.value)}
-                  placeholder="Invite Code"
-                  className="rounded-xl border border-sand-dark px-3.5 py-2.5 font-mono text-sm outline-none focus:border-palm"
-                />
-              </div>
-              <button
-                type="submit"
-                className="mt-4 rounded-full bg-palm px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory hover:bg-palm-light"
-              >
-                Save Guest
-              </button>
-            </form>
-
-            <div className="overflow-x-auto rounded-2xl border border-sand-dark bg-white">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-sand-dark bg-sand/50 text-xs uppercase tracking-wider text-stone">
-                  <tr>
-                    <th className="px-4 py-3">Guest</th>
-                    <th className="px-4 py-3">Invite Code</th>
-                    <th className="px-4 py-3">RSVP</th>
-                    <th className="px-4 py-3">Meal &amp; Dietary</th>
-                    <th className="px-4 py-3">Flight Info</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sand-dark/60">
-                  {guests.map((guest) => {
-                    const rsvp = rsvpByGuestId.get(guest.id);
-                    return (
-                      <tr key={guest.id}>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-palm">
-                            {guest.full_name}
-                          </div>
-                          <div className="text-xs text-stone">{guest.email}</div>
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs text-palm">
-                          {guest.invite_code ?? '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          {rsvp ? (
-                            <span
-                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                rsvp.attending
-                                  ? 'bg-palm/10 text-palm'
-                                  : 'bg-terracotta/15 text-terracotta'
-                              }`}
-                            >
-                              {rsvp.attending ? 'Attending' : 'Declined'}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-stone">Pending</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-stone">
-                          <div>{rsvp?.meal_choice ?? '—'}</div>
-                          {rsvp?.dietary_notes && (
-                            <div className="italic">{rsvp.dietary_notes}</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-stone">
-                          {rsvp?.flight_info ?? '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteGuest(guest.id)}
-                            aria-label="Delete guest"
-                            className="rounded-lg p-1.5 text-stone hover:bg-terracotta/10 hover:text-terracotta"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {guests.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="px-4 py-8 text-center text-sm text-stone"
-                      >
-                        No registered guests yet. Add your first guest above.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+          <div className="mt-8">
+            <GuestListAdmin
+              guests={guests}
+              rsvps={rsvps}
+              adminEmail={session.user.email ?? ''}
+              onRefresh={async () => {
+                await loadAdminData();
+                await refreshPendingRegistrations();
+              }}
+              onStatus={setStatusBanner}
+              onError={setErrorBanner}
+            />
           </div>
         )}
 

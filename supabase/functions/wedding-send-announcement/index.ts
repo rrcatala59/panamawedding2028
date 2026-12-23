@@ -30,6 +30,7 @@ interface AnnouncementRequestBody {
   postId?: string;
   audience?: AudienceFilter;
   testEmail?: string;
+  recipientName?: string;
   replyTo?: string;
 }
 
@@ -200,7 +201,8 @@ Deno.serve(async (req: Request) => {
       if (!testEmail) {
         return jsonResponse(req, { error: 'testEmail is required for test sends.' }, 400);
       }
-      recipients = [{ full_name: 'Admin Preview', email: testEmail }];
+      const recipientName = (body.recipientName ?? '').trim() || 'Admin Preview';
+      recipients = [{ full_name: recipientName, email: testEmail }];
     } else {
       const { data: guests, error: guestsError } = await supabaseAdmin
         .from('wedding_guests')

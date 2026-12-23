@@ -91,6 +91,16 @@ export function App() {
       return;
     }
 
+    if (!profile.is_admin && profile.approved === false) {
+      await signOutWedding();
+      setMember(null);
+      setAccessDeniedMessage(
+        'Your registration has been received and is awaiting admin approval from Allison & Ryan. Once approved, you can sign in with your email and password.'
+      );
+      setAuthChecking(false);
+      return;
+    }
+
     setAccessDeniedMessage(null);
     setMember(profile);
     setAuthChecking(false);

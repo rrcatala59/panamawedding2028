@@ -33,10 +33,15 @@ export interface WeddingPhotoRow {
 export interface WeddingGuestRow {
   id: string;
   full_name: string;
-  email: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  email: string | null;
   address_optional: string | null;
   phone_optional: string | null;
   invite_code: string | null;
+  household_id?: string | null;
+  auth_user_id?: string | null;
+  approved?: boolean;
   registered_at: string;
 }
 

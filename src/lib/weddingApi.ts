@@ -40,6 +40,7 @@ export interface SendAnnouncementPayload {
   postId?: string;
   audience?: AnnouncementAudience;
   testEmail?: string;
+  recipientName?: string;
   replyTo?: string;
 }
 
@@ -255,4 +256,89 @@ export async function sendWeddingAnnouncement(
   }
 
   return data;
+}
+
+export interface EmailRecipientGuest {
+  id: string;
+  full_name: string;
+  email: string;
+  invite_code?: string | null;
+}
+
+export interface PersonalizedEmailBatchResult {
+  from: string;
+  sentCount: number;
+  failedCount: number;
+  errors: string[];
+}
+
+function applyGuestTemplate(
+  template: string,
+  guest: EmailRecipientGuest
+): string {
+  const fullName = guest.full_name.trim() || 'Friend';
+  const firstName = fullName.split(/\s+/)[0] || 'Friend';
+  const inviteCode = (guest.invite_code ?? '').trim() || '(pending)';
+  return template
+    .replace(/\{\{\s*full_name\s*\}\}/gi, fullName)
+    .replace(/\{\{\s*first_name\s*\}\}/gi, firstName)
+    .replace(/\{\{\s*invite_code\s*\}\}/gi, inviteCode)
+    .replace(/\{\{\s*email\s*\}\}/gi, guest.email.trim());
+}
+
+/**
+ * Sends individualized emails strictly to the explicitly selected guests via
+ * `wedding-send-announcement` (from `updates@panamawedding2028.com`), using
+ * `audience: 'test'` + `testEmail` so unchecked guests are never emailed.
+ */
+export async function sendPersonalizedEmailsToGuests(
+  guests: EmailRecipientGuest[],
+  subjectTemplate: string,
+  bodyTemplate: string
+): Promise<PersonalizedEmailBatchResult> {
+  let sentCount = 0;
+  let failedCount = 0;
+  let from = 'Allison & Ryan - Panama Wedding 2028 <updates@panamawedding2028.com>';
+  const errors: string[] = [];
+
+  for (const guest of guests) {
+    const email = (guest.email ?? '').trim().toLowerCase();
+    if (!email || !email.includes('@')) {
+      failedCount += 1;
+      errors.push(`${guest.full_name}: missing valid email address.`);
+      continue;
+    }
+
+    try {
+      const result = await sendWeddingAnnouncement({
+        audience: 'test',
+        testEmail: email,
+        recipientName: guest.full_name,
+        subject: applyGuestTemplate(subjectTemplate, guest),
+        bodyText: applyGuestTemplate(bodyTemplate, guest),
+      });
+
+      if (result.from) from = result.from;
+
+      if (result.failedCount > 0 || result.sentCount === 0) {
+        failedCount += 1;
+        errors.push(
+          `${guest.full_name} (${email}): ${
+            result.errors?.join('; ') || result.message || 'Send failed.'
+          }`
+        );
+      } else {
+        sentCount += 1;
+      }
+    } catch (err) {
+      failedCount += 1;
+      errors.push(
+        `${guest.full_name} (${email}): ${
+          err instanceof Error ? err.message : 'Unexpected send error.'
+        }`
+      );
+    }
+  }
+
+  return { from, sentCount, failedCount, errors };
 }

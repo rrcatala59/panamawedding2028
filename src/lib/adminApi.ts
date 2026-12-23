@@ -17,8 +17,10 @@ export interface AdminDirectoryEntry {
 
 export interface RegistrationQueueEntry {
   id: string;
+  guest_id?: string | null;
   email: string;
   full_name: string;
+  phone_optional?: string | null;
   invite_code: string | null;
   household_name: string | null;
   status: 'pending' | 'approved' | 'rejected';
