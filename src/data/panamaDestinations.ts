@@ -12,6 +12,16 @@ export interface DestinationEvent {
   description: LocalizedText;
 }
 
+export interface DestinationMediaItem {
+  type: 'image' | 'video';
+  url: string;
+  posterUrl?: string;
+  caption: LocalizedText;
+  photographer: string;
+  pexelsUrl: string;
+  durationSeconds?: number;
+}
+
 export interface PanamaDestination {
   slug: string;
   title: LocalizedText;
@@ -28,6 +38,7 @@ export interface PanamaDestination {
   entertainment: DestinationHighlight[];
   localEvents: DestinationEvent[];
   gettingThere: LocalizedText;
+  media: DestinationMediaItem[];
 }
 
 export const PANAMA_DESTINATIONS: PanamaDestination[] = [
@@ -126,6 +137,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'About 25–35 minutes by taxi or Uber from Tocumen International Airport (PTY) via the Corredor Sur. Once inside Casco Viejo, everything is easily walkable.',
       es: 'Unos 25–35 minutos en taxi o Uber desde el Aeropuerto de Tocumen (PTY) por el Corredor Sur. Dentro del Casco Viejo todo se recorre a pie.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/2221136/pexels-photo-2221136.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Colonial architecture & warm facades in Casco Viejo, Panama City',
+          es: 'Arquitectura colonial y fachadas cálidas en el Casco Viejo, Ciudad de Panamá',
+        },
+        photographer: 'Luis Quintero',
+        pexelsUrl: 'https://www.pexels.com/photo/white-concrete-building-2221136/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/7426900/pexels-photo-7426900.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Panama City skyline viewed across the bay from historic Casco Viejo',
+          es: 'Vista de los rascacielos de Ciudad de Panamá desde el histórico Casco Viejo',
+        },
+        photographer: 'Eliécer Gómez',
+        pexelsUrl: 'https://www.pexels.com/photo/cityscape-of-casco-viejo-in-panama-7426900/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/18183895/pexels-photo-18183895.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Restored French-colonial balconies in Plaza Independencia, Casco Viejo',
+          es: 'Balcones coloniales restaurados en Plaza Independencia, Casco Viejo',
+        },
+        photographer: 'Alejandra Montenegro',
+        pexelsUrl: 'https://www.pexels.com/photo/central-hotel-in-panama-city-18183895/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/33803474/pexels-photo-33803474.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Glowing twilight aerial over Casco Viejo’s historic peninsula',
+          es: 'Vista aérea iluminada al anochecer sobre la península del Casco Viejo',
+        },
+        photographer: 'K',
+        pexelsUrl: 'https://www.pexels.com/photo/stunning-night-aerial-of-panama-city-s-casco-viejo-33803474/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/3845561/3845561-hd_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/3845561/panama-panama-city-panama-flag-3845561.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'High-angle HD video of Panama City and the Panamanian flag',
+          es: 'Video HD desde lo alto de Ciudad de Panamá y la bandera panameña',
+        },
+        photographer: 'Enrique',
+        pexelsUrl: 'https://www.pexels.com/video/footage-of-panama-flag-and-the-city-in-high-angle-3845561/',
+        durationSeconds: 37,
+      },
+    ],
   },
   {
     slug: 'panama-canal',
@@ -214,6 +279,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'A quick 20-minute Uber (~$6–$10) from Casco Viejo. Tickets for Miraflores Visitor Center can be purchased on arrival or online.',
       es: 'Un viaje rápido de 20 minutos en Uber (~$6–$10) desde el Casco Viejo. Las entradas se compran en taquilla o en línea.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/32119729/pexels-photo-32119729.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Miraflores Locks in Panama City under sunny skies',
+          es: 'Esclusas de Miraflores en Ciudad de Panamá bajo cielo despejado',
+        },
+        photographer: 'Kevin Alvarez',
+        pexelsUrl: 'https://www.pexels.com/photo/panama-canal-miraflores-locks-under-clear-blue-sky-32119729/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/35479972/pexels-photo-35479972.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Massive container ship guided through the Panama Canal',
+          es: 'Gran buque portacontenedores cruzando el Canal de Panamá',
+        },
+        photographer: 'Edwin Stanley Portillo Rodriguez',
+        pexelsUrl: 'https://www.pexels.com/photo/massive-cargo-ship-navigating-panama-canal-35479972/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/39466996/pexels-photo-39466996.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Ships traversing the waterway at golden hour',
+          es: 'Buques transitando la vía interoceánica al atardecer',
+        },
+        photographer: 'Moo Lens',
+        pexelsUrl: 'https://www.pexels.com/photo/cargo-ships-in-panama-canal-at-dusk-39466996/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/2219139/pexels-photo-2219139.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Panoramic view of the canal locks surrounded by tropical jungle',
+          es: 'Vista panorámica de las esclusas rodeadas de selva tropical',
+        },
+        photographer: 'Rodolfo Quirós',
+        pexelsUrl: 'https://www.pexels.com/photo/gray-concrete-buildings-2219139/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/32210910/13738058_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/32210910/esclusas-de-miraflores-canal-de-panama-32210910.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'HD video of a cargo vessel passing through Miraflores Locks',
+          es: 'Video HD de un buque de carga pasando por las Esclusas de Miraflores',
+        },
+        photographer: 'Concep Arroyo',
+        pexelsUrl: 'https://www.pexels.com/video/cargo-ship-passing-through-panama-canal-32210910/',
+        durationSeconds: 28,
+      },
+    ],
   },
   {
     slug: 'portobelo',
@@ -302,6 +421,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'About 1.5 hours north of Panama City via the Panama–Colón highway (Corredor Norte/Autopista). Renting a car or booking a private driver/guided day tour is the easiest way to go.',
       es: 'Unas 1.5 horas al norte de Ciudad de Panamá por la autopista Panamá–Colón. Lo más cómodo es alquilar auto o contratar transporte privado.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/30530991/pexels-photo-30530991.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Historic Spanish iron cannons overlooking Portobelo Bay',
+          es: 'Cañones españoles históricos frente a la bahía de Portobelo',
+        },
+        photographer: 'Itiel Cd',
+        pexelsUrl: 'https://www.pexels.com/photo/historic-cannons-at-scenic-coastal-fort-30530991/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/18117978/pexels-photo-18117978.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Lush Caribbean coastline & Isla Mamey near Portobelo, Colón',
+          es: 'Costa caribeña e Isla Mamey cerca de Portobelo, Colón',
+        },
+        photographer: 'ZaetaFlow Sec',
+        pexelsUrl: 'https://www.pexels.com/photo/aerial-view-of-a-canal-between-green-trees-on-the-shore-of-the-caribbean-sea-and-the-isla-mamey-in-the-background-18117978/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/34419931/pexels-photo-34419931.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Vibrant Afro-Panamanian cultural festival along the Colón coast',
+          es: 'Vibrante festival cultural afro-panameño en la costa de Colón',
+        },
+        photographer: 'David Solis',
+        pexelsUrl: 'https://www.pexels.com/photo/traditional-festival-participant-with-mud-mask-in-panama-34419931/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/39908942/pexels-photo-39908942.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Crystal-clear Caribbean coral reefs for snorkeling & diving',
+          es: 'Arrecifes de coral caribeños ideales para snorkel y buceo',
+        },
+        photographer: 'Zack Gilbert',
+        pexelsUrl: 'https://www.pexels.com/photo/vibrant-coral-reefs-underwater-in-caribbean-39908942/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/10910576/10910576-hd_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/10910576/pexels-photo-10910576.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'Aerial coastal village and Caribbean waters',
+          es: 'Vista aérea de pueblo costero y aguas del Caribe',
+        },
+        photographer: 'Glenn Langhorst',
+        pexelsUrl: 'https://www.pexels.com/video/coastal-town-surrounded-by-blue-sea-10910576/',
+        durationSeconds: 10,
+      },
+    ],
   },
   {
     slug: 'san-blas',
@@ -371,7 +544,7 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
     localEvents: [
       {
         name: { en: 'Revolución Dule Anniversary', es: 'Aniversario de la Revolución Dule' },
-        timing: { en: 'February 25 (Annual — right during early 2028!)', es: '25 de febrero (Anual)' },
+        timing: { en: 'February 25 (Annual)', es: '25 de febrero (Anual)' },
         description: {
           en: 'Community gatherings, historical reenactments, traditional dances, and chicha ceremonies commemorating the 1925 Guna revolution.',
           es: 'Encuentros comunitarios, representaciones históricas y danzas tradicionales conmemorando la revolución de 1925.',
@@ -390,6 +563,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'Most visitors book a 5:00 AM hotel pickup in Casco Viejo via 4×4 SUV (~2.5 hrs over the mountain road to Cartí port), followed by a 25–40 min lancha boat ride. Small charter flights also operate from Albrook (PAC).',
       es: 'Lo más habitual es reservar transporte en 4×4 con recogida en tu hotel (~2.5 h hasta el puerto de Cartí) y luego 30 min en lancha. También hay vuelos chárter desde Albrook (PAC).',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/8844759/pexels-photo-8844759.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Palm trees and traditional beachfront cabañas in Guna Yala (San Blas)',
+          es: 'Palmeras y cabañas tradicionales frente al mar en Guna Yala (San Blas)',
+        },
+        photographer: 'VOLKAN SORKUN',
+        pexelsUrl: 'https://www.pexels.com/photo/coconut-trees-on-the-shore-near-nipa-huts-8844759/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/8951333/pexels-photo-8951333.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Crystal-clear turquoise shallows in the San Blas archipelago',
+          es: 'Aguas turquesas cristalinas en el archipiélago de San Blas',
+        },
+        photographer: 'Giselle Chaupis',
+        pexelsUrl: 'https://www.pexels.com/photo/palm-trees-on-sea-shore-8951333/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/9122911/pexels-photo-9122911.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Powdery white-sand island surrounded by coral reefs in Guna Yala',
+          es: 'Isla de arena blanca rodeada de arrecifes de coral en Guna Yala',
+        },
+        photographer: 'vianet ramos',
+        pexelsUrl: 'https://www.pexels.com/photo/palm-trees-on-beach-9122911/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/6503998/pexels-photo-6503998.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Barefoot island-hopping on calm Caribbean sandbars',
+          es: 'Recorriendo tranquilos bancos de arena del Caribe',
+        },
+        photographer: 'Mary Locuaz',
+        pexelsUrl: 'https://www.pexels.com/photo/women-standing-on-seashore-6503998/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/27489373/12152194_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/27489373/beauty-beauty-in-nature-blue-background-blue-ocean-27489373.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'Aerial HD video of a tiny palm island and turquoise lagoon',
+          es: 'Video aéreo HD de una isla de palmeras y laguna turquesa',
+        },
+        photographer: 'Florian Delée',
+        pexelsUrl: 'https://www.pexels.com/video/an-island-with-a-small-boat-and-a-small-island-27489373/',
+        durationSeconds: 14,
+      },
+    ],
   },
   {
     slug: 'bocas-del-toro',
@@ -478,6 +705,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'Fly nonstop in ~55 minutes from Panama City’s Albrook Airport (PAC) directly to Isla Colón (BOC) on Air Panama or FlyTrip—the fastest and most scenic route.',
       es: 'Vuela directo en ~55 minutos desde el Aeropuerto de Albrook (PAC) hasta Isla Colón (BOC) con Air Panama o FlyTrip.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/15072766/pexels-photo-15072766.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Colorful wooden waterfront buildings & palm trees in Bocas del Toro',
+          es: 'Coloridas casas de madera frente al mar y palmeras en Bocas del Toro',
+        },
+        photographer: 'Amarilis Lizbeth Urriola Gonzalez',
+        pexelsUrl: 'https://www.pexels.com/photo/seaside-town-architecture-15072766/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/14185401/pexels-photo-14185401.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Laid-back Caribbean beach day in Bocas del Toro, Panama',
+          es: 'Día relajado de playa caribeña en Bocas del Toro, Panamá',
+        },
+        photographer: 'Palu Malerba',
+        pexelsUrl: 'https://www.pexels.com/photo/a-woman-sunbathing-at-the-beach-14185401/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/9394274/pexels-photo-9394274.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Iconic thatched overwater bungalows over turquoise waters',
+          es: 'Bungalows con techo de paja sobre aguas turquesas',
+        },
+        photographer: 'Asad Photo Maldives',
+        pexelsUrl: 'https://www.pexels.com/photo/beach-huts-on-water-9394274/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/33757640/pexels-photo-33757640.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Warm-water Caribbean surf breaks framed by palms',
+          es: 'Olas cálidas de surf en el Caribe rodeadas de palmeras',
+        },
+        photographer: 'Man Fong Wong',
+        pexelsUrl: 'https://www.pexels.com/photo/dynamic-surfer-riding-waves-near-tropical-beach-33757640/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/17161182/17161182-hd_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/17161182/at-the-beach-blue-sky-low-clouds-palms-17161182.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'Drone glide over swaying Caribbean palms and azure waves',
+          es: 'Vuelo en dron sobre palmeras caribeñas y olas turquesas',
+        },
+        photographer: '23 Audiovisual',
+        pexelsUrl: 'https://www.pexels.com/video/drone-video-of-palm-trees-by-the-sea-in-yucatan-mexico-17161182/',
+        durationSeconds: 8,
+      },
+    ],
   },
   {
     slug: 'boquete',
@@ -566,6 +847,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'Fly 1 hour from Panama City (PTY or PAC) into Enrique Malek Airport in David (DAV), then take a scenic 45-minute drive uphill on the smooth 4-lane highway to Boquete.',
       es: 'Vuela 1 hora desde Ciudad de Panamá a David (DAV) y luego recorre 45 minutos cuesta arriba por autopista hasta Boquete.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/2380342/pexels-photo-2380342.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Mountain stream winding through lush rainforest in Boquete, Panama',
+          es: 'Río de montaña rodeado de bosque tropical en Boquete, Panamá',
+        },
+        photographer: 'K',
+        pexelsUrl: 'https://www.pexels.com/photo/river-between-trees-2380342/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/9246451/pexels-photo-9246451.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Cool emerald highlands & volcanic valleys of Chiriquí (Cerro Punta)',
+          es: 'Valles volcánicos y montañas esmeralda de Chiriquí (Cerro Punta)',
+        },
+        photographer: 'Harley Zapata',
+        pexelsUrl: 'https://www.pexels.com/photo/a-mountain-near-green-pasture-9246451/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/30717830/pexels-photo-30717830.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Hand-picking ripe mountain coffee cherries in the highlands',
+          es: 'Cosecha manual de cerezas de café maduras en las tierras altas',
+        },
+        photographer: '1500m Coffee',
+        pexelsUrl: 'https://www.pexels.com/photo/farmer-harvesting-ripe-coffee-beans-on-plantation-30717830/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/19593823/pexels-photo-19593823.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Misty cloud-forest canyons and cascading highland waterfalls',
+          es: 'Cañones de bosque nuboso entre niebla y cascadas de montaña',
+        },
+        photographer: 'Ramon Perucho',
+        pexelsUrl: 'https://www.pexels.com/photo/clouds-around-deep-forest-in-valley-19593823/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/20207942/20207942-hd_1280_720_24fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/20207942/antioquia-coffee-coffeetrees-colombia-20207942.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'Aerial HD video over lush mountain coffee hills',
+          es: 'Video aéreo HD sobre exuberantes colinas cafetaleras',
+        },
+        photographer: 'Johnny Bermudez',
+        pexelsUrl: 'https://www.pexels.com/video/cafe-20207942/',
+        durationSeconds: 39,
+      },
+    ],
   },
   {
     slug: 'david',
@@ -654,6 +989,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'Multiple daily 1-hour flights connect Panama City (PTY on Copa Airlines; PAC on Air Panama) directly to David’s Enrique Malek Airport (DAV).',
       es: 'Varios vuelos diarios de 1 hora conectan Ciudad de Panamá (PTY con Copa Airlines; PAC con Air Panama) con el Aeropuerto Enrique Malek (DAV).',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/15063774/pexels-photo-15063774.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Isla Gámez in the Gulf of Chiriquí, a quick boat trip from David',
+          es: 'Isla Gámez en el Golfo de Chiriquí, a un corto viaje en lancha desde David',
+        },
+        photographer: 'Israel Samaniego',
+        pexelsUrl: 'https://www.pexels.com/photo/isla-gamez-in-aerial-photography-15063774/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/7786371/pexels-photo-7786371.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Boca Chica coastline & turquoise Pacific bays of Chiriquí',
+          es: 'Costa de Boca Chica y bahías turquesas del Pacífico chiricano',
+        },
+        photographer: 'Israel Samaniego',
+        pexelsUrl: 'https://www.pexels.com/photo/aerial-view-of-a-beach-and-a-sea-7786371/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/38574684/pexels-photo-38574684.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Lush green agricultural heartland surrounding David, Chiriquí',
+          es: 'Fértiles llanuras agrícolas que rodean a David, Chiriquí',
+        },
+        photographer: 'Rodolfo Caicedo',
+        pexelsUrl: 'https://www.pexels.com/photo/aerial-view-of-farmland-and-red-roofed-buildings-38574684/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/15104444/pexels-photo-15104444.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Dramatic golden Pacific sunset along Panama’s western coast',
+          es: 'Atardecer dorado sobre el Pacífico en el occidente panameño',
+        },
+        photographer: 'Federico González',
+        pexelsUrl: 'https://www.pexels.com/photo/beauty-cloudscape-over-the-beach-15104444/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/29793380/12800729_1280_720_30fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/29793380/pexels-photo-29793380.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'Aerial HD video over turquoise Pacific islands & coastline',
+          es: 'Video aéreo HD sobre islas turquesas y la costa del Pacífico',
+        },
+        photographer: 'Stiliyan Dimitrov',
+        pexelsUrl: 'https://www.pexels.com/video/tropical-island-aerial-view-under-clear-blue-sky-29793380/',
+        durationSeconds: 6,
+      },
+    ],
   },
   {
     slug: 'santiago',
@@ -742,6 +1131,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'An easy ~3.5-hour drive west from Panama City along the 4-lane Pan-American Highway (crossing the Bridge of the Americas or Centennial Bridge), or frequent express coach buses from Albrook Terminal.',
       es: 'Un viaje cómodo de ~3.5 horas al oeste desde Ciudad de Panamá por la carretera Panamericana, o en bus expreso desde la Terminal de Albrook.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/39246086/pexels-photo-39246086.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Untouched Pacific beaches of Veraguas near Santa Catalina & Coiba',
+          es: 'Playas vírgenes del Pacífico en Veraguas cerca de Santa Catalina y Coiba',
+        },
+        photographer: 'Bruno Storchi Bergmann',
+        pexelsUrl: 'https://www.pexels.com/photo/serene-beach-with-fallen-tree-in-panama-39246086/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/11887252/pexels-photo-11887252.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Classic Spanish colonial church & palm-lined town square architecture',
+          es: 'Clásica iglesia colonial española y plaza arbolada con palmeras',
+        },
+        photographer: 'Mehmet Turgut Kirkgoz',
+        pexelsUrl: 'https://www.pexels.com/photo/facade-of-the-church-of-the-holy-trinity-trinidad-cuba-11887252/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/31356361/pexels-photo-31356361.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Emerald rainforest waterfalls of the Santa Fe highlands north of Santiago',
+          es: 'Cascadas selváticas en las tierras altas de Santa Fe al norte de Santiago',
+        },
+        photographer: 'Galih Suryana Putra',
+        pexelsUrl: 'https://www.pexels.com/photo/serene-waterfall-in-lush-forest-setting-31356361/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/38942924/pexels-photo-38942924.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Sunset surf sessions at nearby Santa Catalina, Veraguas',
+          es: 'Sesiones de surf al atardecer en Santa Catalina, Veraguas',
+        },
+        photographer: 'Magda Ehlers',
+        pexelsUrl: 'https://www.pexels.com/photo/surfers-at-sunset-riding-the-waves-38942924/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/6981400/6981400-hd_1280_720_25fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/6981400/pexels-photo-6981400.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'HD video of lush tropical waterfalls in the jungle highlands',
+          es: 'Video HD de cascadas tropicales en las montañas selváticas',
+        },
+        photographer: 'Mikhail Nilov',
+        pexelsUrl: 'https://www.pexels.com/video/scenic-view-of-a-waterfalls-in-a-jungle-6981400/',
+        durationSeconds: 24,
+      },
+    ],
   },
   {
     slug: 'panama-city-malls',
@@ -834,6 +1277,60 @@ export const PANAMA_DESTINATIONS: PanamaDestination[] = [
       en: 'Uber is fast and affordable from Casco Viejo: ~12 min ($4–$6) to Albrook Mall, ~15 min ($6–$9) to Multiplaza or Soho, and ~20–25 min ($9–$14) to Town Center Costa del Este.',
       es: 'Uber es rápido y económico desde el Casco Viejo: ~12 min a Albrook Mall, ~15 min a Multiplaza o Soho y ~20–25 min a Town Center Costa del Este.',
     },
+    media: [
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/19335728/pexels-photo-19335728.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Sunlit glass-ceiling luxury shopping gallery & upscale boutiques',
+          es: 'Galería comercial de lujo con techo de cristal y boutiques exclusivas',
+        },
+        photographer: 'Masood Aslami',
+        pexelsUrl: 'https://www.pexels.com/photo/interior-of-modern-shopping-mall-19335728/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/14840760/pexels-photo-14840760.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Panama City’s gleaming Punta Pacífica & Costa del Este shopping district',
+          es: 'El moderno distrito comercial de Punta Pacífica y Costa del Este',
+        },
+        photographer: 'Luis Quintero',
+        pexelsUrl: 'https://www.pexels.com/photo/aerial-shot-of-panama-city-in-panama-14840760/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/37274790/pexels-photo-37274790.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Air-conditioned multi-level atrium & dining promenades',
+          es: 'Amplio atrio climatizado de varios niveles y restaurantes',
+        },
+        photographer: 'Tasso Mitsarakis',
+        pexelsUrl: 'https://www.pexels.com/photo/modern-shopping-mall-interior-with-glass-roof-37274790/',
+      },
+      {
+        type: 'image',
+        url: 'https://images.pexels.com/photos/2861655/pexels-photo-2861655.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
+        caption: {
+          en: 'Designer storefronts, VIP cinemas, and effortless wedding attire shopping',
+          es: 'Tiendas de diseñador, cines VIP y compras cómodas para la boda',
+        },
+        photographer: 'Magda Ehlers',
+        pexelsUrl: 'https://www.pexels.com/photo/photo-of-shopping-mall-2861655/',
+      },
+      {
+        type: 'video',
+        url: 'https://videos.pexels.com/video-files/28925823/12518996_1280_720_60fps.mp4',
+        posterUrl: 'https://images.pexels.com/videos/28925823/bazaar-shopping-busy-mall-entertainment-korat-28925823.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200',
+        caption: {
+          en: 'HD video walkthrough of a bustling multi-level modern mall',
+          es: 'Video HD recorriendo un moderno centro comercial de varios niveles',
+        },
+        photographer: 'LayG Traveller',
+        pexelsUrl: 'https://www.pexels.com/video/vibrant-multi-level-shopping-mall-in-thailand-28925823/',
+        durationSeconds: 7,
+      },
+    ],
   },
 ];
 

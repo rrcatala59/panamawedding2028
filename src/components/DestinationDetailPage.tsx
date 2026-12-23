@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,9 +8,11 @@ import {
   Compass,
   ExternalLink,
   Globe,
+  Images,
   Landmark,
   MapPin,
   Navigation,
+  Play,
   Sparkles,
 } from 'lucide-react';
 import { Language } from '../data/wedding';
@@ -17,6 +20,7 @@ import {
   PANAMA_DESTINATIONS,
   PanamaDestination,
 } from '../data/panamaDestinations';
+import { DestinationGalleryModal } from './DestinationGalleryModal';
 
 interface DestinationDetailPageProps {
   destination: PanamaDestination;
@@ -33,6 +37,7 @@ export function DestinationDetailPage({
   onSelectDestination,
   onBack,
 }: DestinationDetailPageProps) {
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const related = PANAMA_DESTINATIONS.filter(
     (item) => item.slug !== destination.slug
   ).slice(0, 3);
@@ -136,6 +141,16 @@ export function DestinationDetailPage({
               {t('Open in Google Maps', 'Abrir en Google Maps')}
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
+            {destination.media.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setGalleryIndex(0)}
+                className="inline-flex items-center gap-2 rounded-full border border-ivory/40 bg-ivory/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm transition-colors hover:bg-ivory/25"
+              >
+                <Images className="h-4 w-4 text-gold-light" />
+                {t('Photo & Video Gallery', 'Galería de Fotos y Video')} ({destination.media.length})
+              </button>
+            )}
             {destination.highlights.map((tag) => (
               <span
                 key={tag.en}
@@ -150,6 +165,68 @@ export function DestinationDetailPage({
 
       {/* Main Content Body */}
       <main className="mx-auto max-w-5xl space-y-14 px-6 py-16">
+        {/* Photo & Video Gallery (Pexels) */}
+        {destination.media.length > 0 && (
+          <section>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                  <Images className="h-4 w-4" />
+                  {t('Pexels Collection', 'Colección Pexels')}
+                </div>
+                <h2 className="mt-2 font-serif text-3xl font-normal text-palm sm:text-4xl">
+                  {t('Photo & Video Gallery', 'Galería de Fotos y Video')}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryIndex(0)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-palm/25 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-palm transition-colors hover:bg-palm hover:text-ivory"
+              >
+                <Images className="h-3.5 w-3.5" />
+                {t('Open Lightbox', 'Ver en Pantalla Completa')}
+              </button>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+              {destination.media.map((item, idx) => {
+                const thumb = item.type === 'video' ? item.posterUrl : item.url;
+                return (
+                  <button
+                    key={`${item.url}-${idx}`}
+                    type="button"
+                    onClick={() => setGalleryIndex(idx)}
+                    className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-sand-dark bg-ocean-700 text-left shadow-sm transition-all duration-300 hover:scale-[1.03] hover:border-gold hover:shadow-lg"
+                  >
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt={item.caption[lang]}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink/65 via-transparent to-transparent" />
+                    {item.type === 'video' && (
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-coral/95 text-white shadow-md transition-transform group-hover:scale-110">
+                          <Play className="ml-0.5 h-4 w-4 fill-white" />
+                        </span>
+                      </span>
+                    )}
+                    <span className="absolute bottom-2 left-2.5 right-2.5 line-clamp-1 text-[11px] font-medium text-white">
+                      {item.type === 'video'
+                        ? t('HD Video', 'Video HD') +
+                          (item.durationSeconds ? ` · ${item.durationSeconds}s` : '')
+                        : item.photographer}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {/* History + Main Industry */}
         <div className="grid gap-8 lg:grid-cols-12">
           <section className="rounded-3xl border border-sand-dark bg-white p-8 shadow-sm lg:col-span-7">
@@ -339,6 +416,13 @@ export function DestinationDetailPage({
           </div>
         </section>
       </main>
+
+      <DestinationGalleryModal
+        destination={galleryIndex !== null ? destination : null}
+        initialIndex={galleryIndex ?? 0}
+        lang={lang}
+        onClose={() => setGalleryIndex(null)}
+      />
     </div>
   );
 }

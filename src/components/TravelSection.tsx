@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   BedDouble,
   Bus,
@@ -6,7 +6,9 @@ import {
   Car,
   CircleDollarSign,
   ExternalLink,
+  Mail,
   MapPin,
+  Phone,
   Plane,
   ShieldCheck,
   Ship,
@@ -15,13 +17,14 @@ import {
   Utensils,
 } from 'lucide-react';
 import { Language, UI_COPY } from '../data/wedding';
-import { HOTELS } from '../data/hotels';
+import { HotelArea, HOTELS } from '../data/hotels';
 
 interface TravelSectionProps {
   lang: Language;
 }
 
 type TabId = 'flights' | 'hotels' | 'transport' | 'things';
+type AreaFilter = 'all' | HotelArea;
 
 interface FlightTip {
   icon: typeof Plane;
@@ -34,24 +37,27 @@ const FLIGHT_TIPS: FlightTip[] = [
     icon: Plane,
     title: { en: 'Fly into Tocumen (PTY)', es: 'Vuela a Tocumen (PTY)' },
     detail: {
-      en: 'All international flights arrive at Tocumen International Airport (PTY), about 30 minutes from Casco Viejo. Copa Airlines flies nonstop from Boston (BOS, ~5.5 hrs) and New York (JFK/EWR); Providence (PVD) connects 1-stop through Miami, Atlanta, or Orlando.',
-      es: 'Todos los vuelos internacionales llegan al Aeropuerto Internacional de Tocumen (PTY), a 30 minutos del Casco Viejo. Copa Airlines vuela directo desde Boston (BOS, ~5.5 h) y Nueva York (JFK/EWR); desde Providence (PVD) hay conexiones de 1 escala por Miami, Atlanta u Orlando.',
+      en: 'All international flights arrive at Tocumen International Airport (PTY), about 25–35 minutes from Casco Viejo and downtown Panama City. Copa Airlines flies nonstop from Boston (BOS, ~5.5 hrs) and New York (JFK/EWR); Providence (PVD) connects 1-stop through Miami, Atlanta, or Orlando.',
+      es: 'Todos los vuelos internacionales llegan al Aeropuerto Internacional de Tocumen (PTY), a 25–35 minutos del Casco Viejo y el centro. Copa Airlines vuela directo desde Boston (BOS, ~5.5 h) y Nueva York (JFK/EWR); desde Providence (PVD) hay conexiones de 1 escala por Miami, Atlanta u Orlando.',
     },
   },
   {
     icon: CalendarDays,
-    title: { en: 'Book Early for Dry Season', es: 'Reserva con Anticipación' },
+    title: {
+      en: 'April Weather & Planning at Your Own Pace',
+      es: 'Clima en Abril y Planeación Sin Prisa',
+    },
     detail: {
-      en: 'February is peak dry-season travel. We recommend booking by early fall 2027, and earlier if you are using airline miles — award seats to PTY sell out 6+ months ahead.',
-      es: 'Febrero es temporada alta. Recomendamos reservar a más tardar a principios del otoño 2027, y antes si usas millas — los asientos a PTY se agotan con 6+ meses de anticipación.',
+      en: 'Our tentative celebration is April 10, 2028 — still over a year away, so feel free to browse flights and hotels at your own pace with zero rush. Expect warm tropical sunshine (~86°F / 30°C) and breezy coastal evenings; we will share updated flight and hotel-block details as we get closer.',
+      es: 'Nuestra fecha tentativa es el 10 de abril de 2028 — falta más de un año, así que puedes explorar vuelos y hoteles sin prisa. Espera sol cálido (~30°C) y brisa marina; compartiremos más detalles conforme se acerque la fecha.',
     },
   },
   {
     icon: CircleDollarSign,
     title: { en: 'Currency & Time Zone', es: 'Moneda y Zona Horaria' },
     detail: {
-      en: 'Panama uses the U.S. Dollar (USD) and shares Eastern Standard Time with Providence in winter — zero jet lag. Credit cards are accepted nearly everywhere in Panama City.',
-      es: 'Panamá usa el Dólar Estadounidense (USD) y comparte la hora del Este con Providence en invierno — cero jet lag. Las tarjetas se aceptan en casi todos lados.',
+      en: 'Panama uses the U.S. Dollar (USD) and stays on UTC-5 year-round — matching Eastern Standard Time in winter and sitting just 1 hour behind Eastern Daylight Time in April (practically zero jet lag). Credit cards are accepted nearly everywhere in Panama City.',
+      es: 'Panamá usa el Dólar Estadounidense (USD) y mantiene UTC-5 todo el año (igual a EST en invierno y solo 1 hora menos que EDT en abril). Las tarjetas se aceptan en casi todos lados.',
     },
   },
   {
@@ -73,16 +79,16 @@ const TRANSPORT_OPTIONS: {
     icon: Car,
     title: { en: 'Airport Pickup (PTY → Hotel)', es: 'Traslado del Aeropuerto (PTY → Hotel)' },
     detail: {
-      en: 'We will organize shared airport shuttles for the welcome evening — look for the sign-up link in your email a month before the wedding. A private taxi from PTY to Casco Viejo runs about $35 and takes 30–45 minutes.',
-      es: 'Organizaremos shuttles compartidos desde el aeropuerto para la noche de bienvenida — recibirás el enlace por correo un mes antes. Un taxi privado del PTY al Casco Viejo cuesta ~$35 y toma 30–45 minutos.',
+      en: 'We plan to coordinate shared airport shuttles closer to the wedding weekend — details will go out by email later on. A private taxi or Uber from PTY to Casco Viejo or downtown runs about $25–$35 and takes 25–40 minutes.',
+      es: 'Coordinaremos shuttles compartidos más cerca del fin de semana de la boda. Un taxi o Uber privado del PTY al Casco Viejo o centro cuesta ~$25–$35 y toma 25–40 minutos.',
     },
   },
   {
     icon: Ticket,
     title: { en: 'Taxis & Rideshares', es: 'Taxis y Aplicaciones' },
     detail: {
-      en: 'Uber operates in Panama City and is inexpensive (most Casco Viejo rides are $2–5). Official taxis are meter-less, so agree on the fare before getting in.',
-      es: 'Uber opera en la Ciudad de Panamá y es económico (la mayoría de los viajes dentro del Casco Viejo cuestan $2–5). Los taxis oficiales no usan taxímetro: acuerda la tarifa antes de subir.',
+      en: 'Uber operates across Panama City and is inexpensive (rides between downtown hotels and Casco Viejo are typically $4–$8). Official taxis do not use meters, so agree on the fare before getting in.',
+      es: 'Uber opera en toda la Ciudad de Panamá y es muy económico (viajes entre el centro y Casco Viejo cuestan ~$4–$8). Los taxis oficiales no usan taxímetro: acuerda la tarifa antes de subir.',
     },
   },
   {
@@ -95,10 +101,10 @@ const TRANSPORT_OPTIONS: {
   },
   {
     icon: Ship,
-    title: { en: 'Casco Viejo on Foot', es: 'Casco Viejo a Pie' },
+    title: { en: 'Casco Viejo & City Access', es: 'Casco Viejo y Conexión Urbana' },
     detail: {
-      en: 'All wedding venues, recommended hotels, and the best restaurants sit within a 5-minute walk of each other in Casco Viejo — comfortable shoes matter more than a car.',
-      es: 'Todos los lugares de la boda, hoteles recomendados y los mejores restaurantes están a 5 minutos a pie entre sí en el Casco Viejo — mejor zapatos cómodos que un carro.',
+      en: 'Our three Casco Viejo hotels are within a 5-minute walk of every wedding venue. The top 10 Panama City hotels along Avenida Balboa, Marbella, Obarrio, and Punta Pacífica are just an 8–20 minute Uber away.',
+      es: 'Los tres hoteles del Casco Viejo están a 5 minutos a pie de cada evento. Los 10 principales hoteles en Avenida Balboa, Marbella, Obarrio y Punta Pacífica están a solo 8–20 minutos en Uber.',
     },
   },
 ];
@@ -128,15 +134,15 @@ const THINGS_TO_DO: {
     icon: Sun,
     title: { en: 'San Blas & Pearl Islands', es: 'San Blas e Islas de las Perlas' },
     detail: {
-      en: 'Turquoise water and white sandbars a short flight or boat ride away — book a catamaran day trip a few weeks ahead.',
-      es: 'Aguas turquesas y bancos de arena a un corto vuelo o paseo en lancha — reserva un catamarán con algunas semanas de anticipación.',
+      en: 'Turquoise water and white sandbars a short flight or boat ride away — easy to add on as a relaxing day trip or overnight escape.',
+      es: 'Aguas turquesas y bancos de arena a un corto vuelo o paseo en lancha — perfecto para una excursión de un día o escapada nocturna.',
     },
   },
   {
     icon: Utensils,
     title: { en: 'Boquete Coffee Highlands', es: 'Tierras Altas del Café en Boquete' },
     detail: {
-      en: 'A 1-hour flight west: cloud forest, hanging bridges, Volcán Barú, and world-famous Geisha coffee estates. A perfect 2–3 night add-on.',
+      en: 'A 1-hour flight west: cloud forest, hanging bridges, Volcán Barú, and world-famous Geisha coffee estates. A wonderful 2–3 night add-on.',
       es: 'A una hora en avión: bosque nuboso, puentes colgantes, el Volcán Barú y fincas del famoso café Geisha. Extensión perfecta de 2–3 noches.',
     },
   },
@@ -144,13 +150,48 @@ const THINGS_TO_DO: {
 
 export function TravelSection({ lang }: TravelSectionProps) {
   const [tab, setTab] = useState<TabId>('flights');
+  const [hotelArea, setHotelArea] = useState<AreaFilter>('all');
+  const [selectedHotelId, setSelectedHotelId] = useState<string>(HOTELS[0].id);
+  const mapPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleHotels = useMemo(() => {
+    if (hotelArea === 'all') return HOTELS;
+    return HOTELS.filter((h) => h.area === hotelArea);
+  }, [hotelArea]);
+
+  const cascoCount = HOTELS.filter((h) => h.area === 'casco-viejo').length;
+  const cityCount = HOTELS.filter((h) => h.area === 'panama-city').length;
+
+  const selectedHotel =
+    visibleHotels.find((h) => h.id === selectedHotelId) ?? visibleHotels[0] ?? HOTELS[0];
+
+  const handleFilterChange = (next: AreaFilter) => {
+    setHotelArea(next);
+    const list = next === 'all' ? HOTELS : HOTELS.filter((h) => h.area === next);
+    if (list.length > 0 && !list.some((h) => h.id === selectedHotelId)) {
+      setSelectedHotelId(list[0].id);
+    }
+  };
+
+  const focusHotelOnMap = (hotelId: string) => {
+    setSelectedHotelId(hotelId);
+    mapPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const tabs: { id: TabId; label: string }[] = [
     { id: 'flights', label: lang === 'en' ? 'Flights · PTY' : 'Vuelos · PTY' },
-    { id: 'hotels', label: lang === 'en' ? 'Hotels & Room Blocks' : 'Hoteles y Bloques' },
+    {
+      id: 'hotels',
+      label:
+        lang === 'en'
+          ? `Hotels & Map (${HOTELS.length})`
+          : `Hoteles y Mapa (${HOTELS.length})`,
+    },
     { id: 'transport', label: lang === 'en' ? 'Local Transport' : 'Transporte' },
     { id: 'things', label: lang === 'en' ? 'Things to Do' : 'Qué Hacer' },
   ];
+
+  const t = (en: string, es: string) => (lang === 'en' ? en : es);
 
   return (
     <section id="travel" className="bg-ivory py-24 sm:py-32">
@@ -169,18 +210,18 @@ export function TravelSection({ lang }: TravelSectionProps) {
         </div>
 
         <div className="mt-12 flex flex-wrap justify-center gap-2">
-          {tabs.map((t) => (
+          {tabs.map((item) => (
             <button
-              key={t.id}
+              key={item.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(item.id)}
               className={`rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-                tab === t.id
+                tab === item.id
                   ? 'bg-palm text-ivory shadow-sm'
                   : 'border border-sand-dark bg-white text-stone hover:border-palm hover:text-palm'
               }`}
             >
-              {t.label}
+              {item.label}
             </button>
           ))}
         </div>
@@ -211,51 +252,275 @@ export function TravelSection({ lang }: TravelSectionProps) {
           )}
 
           {tab === 'hotels' && (
-            <div className="grid gap-7 lg:grid-cols-3">
-              {HOTELS.map((hotel) => (
-                <article
-                  key={hotel.name}
-                  className="flex flex-col justify-between rounded-2xl border border-sand-dark bg-white/75 p-7 shadow-sm transition-shadow hover:shadow-md"
-                >
+            <div className="space-y-8">
+              {/* Area Filter Pills */}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {(
+                  [
+                    {
+                      id: 'all' as AreaFilter,
+                      label: t(
+                        `All Hotels (${HOTELS.length})`,
+                        `Todos los Hoteles (${HOTELS.length})`
+                      ),
+                    },
+                    {
+                      id: 'casco-viejo' as AreaFilter,
+                      label: t(
+                        `Casco Viejo (${cascoCount})`,
+                        `Casco Viejo (${cascoCount})`
+                      ),
+                    },
+                    {
+                      id: 'panama-city' as AreaFilter,
+                      label: t(
+                        `Top 10 Panama City (${cityCount})`,
+                        `Top 10 Ciudad de Panamá (${cityCount})`
+                      ),
+                    },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => handleFilterChange(pill.id)}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
+                      hotelArea === pill.id
+                        ? 'bg-coral text-white shadow-sm'
+                        : 'border border-sand-dark bg-sand/50 text-palm hover:border-coral hover:text-coral'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Interactive Hotel Map Panel */}
+              <div
+                ref={mapPanelRef}
+                className="grid overflow-hidden rounded-3xl border border-sand-dark bg-white shadow-card lg:grid-cols-12"
+              >
+                <div className="relative bg-sand/40 lg:col-span-7">
+                  <iframe
+                    key={selectedHotel.id}
+                    title={`${selectedHotel.name} map`}
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                      selectedHotel.mapsQuery
+                    )}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="h-[320px] w-full border-0 lg:h-full lg:min-h-[420px]"
+                  />
+                </div>
+
+                <div className="flex flex-col justify-between gap-5 p-6 sm:p-7 lg:col-span-5">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-palm/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-palm">
-                        {hotel.tag[lang]}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
+                          selectedHotel.area === 'casco-viejo'
+                            ? 'bg-coral/15 text-coral-700'
+                            : 'bg-palm/10 text-palm'
+                        }`}
+                      >
+                        {selectedHotel.area === 'casco-viejo'
+                          ? t('Casco Viejo', 'Casco Viejo')
+                          : t('Panama City', 'Ciudad de Panamá')}
                       </span>
-                      <span className="text-xs text-stone">{hotel.distance[lang]}</span>
+                      <span className="text-xs text-stone">
+                        {selectedHotel.distance[lang]}
+                      </span>
                     </div>
 
-                    <h4 className="mt-4 font-serif text-2xl font-medium text-palm">
-                      {hotel.name}
-                    </h4>
-                    <p className="mt-1 text-xs uppercase tracking-[0.16em] text-gold">
-                      {hotel.neighborhood[lang]}
+                    <h3 className="mt-3 font-serif text-2xl font-medium text-palm sm:text-3xl">
+                      {selectedHotel.name}
+                    </h3>
+                    <p className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-gold">
+                      {selectedHotel.neighborhood[lang]}
                     </p>
 
-                    <p className="mt-4 text-sm leading-relaxed text-stone">
-                      {hotel.description[lang]}
-                    </p>
+                    <div className="mt-4 space-y-2 text-xs text-stone">
+                      <p className="flex items-start gap-2">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
+                        <span>{selectedHotel.address}</span>
+                      </p>
+                      <a
+                        href={`tel:${selectedHotel.phone.replace(/[^+\d]/g, '')}`}
+                        className="flex items-center gap-2 font-medium text-palm hover:text-coral"
+                      >
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-gold" />
+                        {selectedHotel.phone}
+                      </a>
+                      <a
+                        href={`mailto:${selectedHotel.email}`}
+                        className="flex items-center gap-2 truncate font-medium text-palm hover:text-coral"
+                      >
+                        <Mail className="h-3.5 w-3.5 shrink-0 text-gold" />
+                        <span className="truncate">{selectedHotel.email}</span>
+                      </a>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <a
+                        href={selectedHotel.reservationsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-palm px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-ivory transition-colors hover:bg-palm-light"
+                      >
+                        {t('Reservations Portal', 'Portal de Reservas')}
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                      <a
+                        href={selectedHotel.mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-sand-dark bg-sand/50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-palm transition-colors hover:border-palm"
+                      >
+                        <MapPin className="h-3.5 w-3.5 text-coral" />
+                        {t('Google Maps', 'Google Maps')}
+                      </a>
+                    </div>
                   </div>
 
-                  <div className="mt-6 border-t border-sand-dark pt-5">
-                    <div className="flex items-center justify-between text-xs text-stone">
-                      <span>{hotel.rate[lang]}</span>
-                      <span className="font-mono font-semibold text-palm">
-                        {UI_COPY.travel.codeLabel[lang]}: {hotel.code}
-                      </span>
+                  {/* Quick-select list to jump the map pin */}
+                  <div className="border-t border-sand-dark pt-4">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone">
+                      {t(
+                        'Select a hotel to move the map pin',
+                        'Selecciona un hotel para mover el pin'
+                      )}
+                    </p>
+                    <div className="flex max-h-[155px] flex-wrap gap-1.5 overflow-y-auto pr-1">
+                      {visibleHotels.map((hotel) => {
+                        const active = hotel.id === selectedHotel.id;
+                        return (
+                          <button
+                            key={hotel.id}
+                            type="button"
+                            onClick={() => setSelectedHotelId(hotel.id)}
+                            className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                              active
+                                ? 'bg-palm text-ivory'
+                                : 'bg-sand/70 text-palm hover:bg-sand-dark'
+                            }`}
+                          >
+                            {hotel.name.split(',')[0]}
+                          </button>
+                        );
+                      })}
                     </div>
-                    <a
-                      href={hotel.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-palm transition-colors hover:text-gold"
+                  </div>
+                </div>
+              </div>
+
+              {/* Hotel Cards Grid */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {visibleHotels.map((hotel) => {
+                  const isSelected = hotel.id === selectedHotel.id;
+                  return (
+                    <article
+                      key={hotel.id}
+                      className={`flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-sm transition-all hover:shadow-md ${
+                        isSelected
+                          ? 'border-palm ring-2 ring-palm/30'
+                          : 'border-sand-dark'
+                      }`}
                     >
-                      {UI_COPY.travel.visitSite[lang]}
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                </article>
-              ))}
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+                              hotel.area === 'casco-viejo'
+                                ? 'bg-coral/15 text-coral-700'
+                                : 'bg-palm/10 text-palm'
+                            }`}
+                          >
+                            {hotel.area === 'casco-viejo'
+                              ? 'Casco Viejo'
+                              : t('Panama City', 'Ciudad de Panamá')}
+                          </span>
+                          <span className="text-[11px] font-medium text-stone">
+                            {hotel.distance[lang]}
+                          </span>
+                        </div>
+
+                        <h4 className="mt-3.5 font-serif text-2xl font-medium leading-snug text-palm">
+                          {hotel.name}
+                        </h4>
+                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+                          {hotel.neighborhood[lang]} · {hotel.tag[lang]}
+                        </p>
+
+                        <p className="mt-3 text-sm leading-relaxed text-stone">
+                          {hotel.description[lang]}
+                        </p>
+
+                        {/* Contact Details */}
+                        <div className="mt-4 space-y-1.5 rounded-xl bg-sand/45 p-3.5 text-xs text-stone">
+                          <p className="flex items-start gap-2">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
+                            <span>{hotel.address}</span>
+                          </p>
+                          <a
+                            href={`tel:${hotel.phone.replace(/[^+\d]/g, '')}`}
+                            className="flex items-center gap-2 font-medium text-palm transition-colors hover:text-coral"
+                          >
+                            <Phone className="h-3.5 w-3.5 shrink-0 text-gold" />
+                            {hotel.phone}
+                          </a>
+                          <a
+                            href={`mailto:${hotel.email}`}
+                            className="flex items-center gap-2 truncate font-medium text-palm transition-colors hover:text-coral"
+                          >
+                            <Mail className="h-3.5 w-3.5 shrink-0 text-gold" />
+                            <span className="truncate">{hotel.email}</span>
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 border-t border-sand-dark pt-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone">
+                          <span>{hotel.rate[lang]}</span>
+                          {hotel.code && (
+                            <span className="rounded bg-sand px-2 py-0.5 font-mono text-[11px] font-semibold text-palm">
+                              {UI_COPY.travel.codeLabel[lang]}: {hotel.code}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          <a
+                            href={hotel.reservationsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-palm px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ivory transition-colors hover:bg-palm-light"
+                          >
+                            {t('Reservations', 'Reservas')}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => focusHotelOnMap(hotel.id)}
+                            className="inline-flex items-center gap-1 rounded-full border border-palm/30 bg-white px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-palm transition-colors hover:border-coral hover:text-coral"
+                          >
+                            <MapPin className="h-3 w-3" />
+                            {t('Map', 'Mapa')}
+                          </button>
+                          <a
+                            href={hotel.mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open ${hotel.name} in Google Maps`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-sand-dark bg-sand/50 text-stone transition-colors hover:border-palm hover:text-palm"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -308,11 +573,13 @@ export function TravelSection({ lang }: TravelSectionProps) {
           )}
         </div>
 
-        <div className="mt-10 flex items-center justify-center gap-2 text-xs text-stone">
-          <BedDouble className="h-4 w-4 text-gold" />
-          {lang === 'en'
-            ? 'All recommended hotels are within a 5-minute walk of every wedding event in Casco Viejo.'
-            : 'Todos los hoteles recomendados están a 5 minutos a pie de cada evento en el Casco Viejo.'}
+        <div className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-stone">
+          <BedDouble className="h-4 w-4 shrink-0 text-gold" />
+          <span>
+            {lang === 'en'
+              ? 'Casco Viejo hotels are a 5-minute walk to events, and the top 10 Panama City hotels are 8–20 minutes away by Uber. Take your time exploring — our tentative wedding is April 10, 2028.'
+              : 'Los hoteles en Casco Viejo están a 5 minutos a pie y los 10 hoteles principales de Ciudad de Panamá a 8–20 minutos en Uber. Explora sin prisa — nuestra boda tentativa es el 10 de abril de 2028.'}
+          </span>
         </div>
       </div>
     </section>
